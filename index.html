@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b4f8a">
+<meta name="robots" content="noindex">
+<title>Sal y Mar · Menú</title>
+<link rel="icon" href="logo.jpg">
+<style>
+:root{--deep:#0b3c5d;--sea:#0b6fb8;--sky:#e3f2fd;--coral:#ff6f4c;--ink:#102a43;--muted:#5f7a90;--ok:#1b9e5a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#f2f8fd;color:var(--ink);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;cursor:pointer}
+.hdr{background:linear-gradient(135deg,#0b6fb8,#0b3c5d);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 26px;position:relative}
+.hdr:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:16px;background:radial-gradient(circle at 10px -4px,transparent 12px,#f2f8fd 13px) repeat-x;background-size:20px 16px}
+.hrow{display:flex;align-items:center;gap:12px}.hrow img{width:58px;height:58px;border-radius:50%;border:2px solid #fff8}
+.hrow h1{margin:0;font-size:22px}.hrow small{opacity:.85}
+.mesa{margin-left:auto;background:#fff;color:var(--deep);border-radius:14px;padding:6px 12px;text-align:center;font-weight:900;line-height:1.1}.mesa span{display:block;font-size:11px;color:var(--muted);font-weight:700}
+.warn{margin:10px 12px 0;background:#fff4e5;border:1px solid #ffcc80;color:#8a4b00;border-radius:12px;padding:10px 12px;font-size:14px}
+.chips{position:sticky;top:0;z-index:5;background:#f2f8fdee;backdrop-filter:blur(6px);display:flex;gap:8px;overflow-x:auto;padding:10px 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid #cfe3f3;background:#fff;border-radius:999px;padding:8px 14px;font-weight:700;color:var(--deep);white-space:nowrap}.chip.on{background:var(--deep);color:#fff;border-color:var(--deep)}
+main{padding:0 12px 120px}
+.sec{margin:18px 2px 8px;font-size:19px;font-weight:900;color:var(--deep)}
+.it{display:flex;gap:12px;background:#fff;border-radius:16px;padding:10px;margin-bottom:10px;box-shadow:0 2px 8px #0b3c5d12;align-items:center}
+.ph{width:78px;height:78px;border-radius:12px;flex:none;object-fit:cover;background:linear-gradient(135deg,#e1f5fe,#81d4fa);display:grid;place-items:center;font-size:34px}
+.in{flex:1;min-width:0}.nm{font-weight:800}.ds{font-size:13px;color:var(--muted);margin-top:2px}.pr{color:var(--sea);font-weight:800;margin-top:4px;font-size:15px}
+.add{flex:none;border:0;background:var(--coral);color:#fff;border-radius:12px;width:44px;height:44px;font-size:26px;font-weight:900;line-height:1}
+.qty{background:var(--deep);color:#fff;border-radius:999px;font-size:12px;padding:1px 7px;margin-left:6px;font-weight:800}
+.bar{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:20;border:0;border-radius:18px;background:linear-gradient(135deg,#ff7043,#e53935);color:#fff;padding:15px 18px;font-weight:900;font-size:17px;display:flex;justify-content:space-between;box-shadow:0 10px 26px #e5393566}
+.bar.hide{display:none}.bar.st{background:linear-gradient(135deg,#0b6fb8,#0b3c5d);box-shadow:0 10px 26px #0b3c5d55}
+.ov{position:fixed;inset:0;background:#0b3c5d88;z-index:30;display:flex;align-items:flex-end}
+.sh{background:#fff;width:100%;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom,0px) + 16px);animation:up .22s ease}
+@keyframes up{from{transform:translateY(40px);opacity:.5}to{transform:none;opacity:1}}
+.sh h2{margin:0 0 12px;font-size:20px;color:var(--deep);display:flex;justify-content:space-between;align-items:center}
+.x{border:0;background:var(--sky);border-radius:10px;width:38px;height:38px;font-size:18px}
+.opt{display:flex;justify-content:space-between;width:100%;border:2px solid #d6e8f5;background:#fff;border-radius:14px;padding:14px;margin-bottom:8px;font-weight:800;color:var(--ink)}.opt.on{border-color:var(--sea);background:var(--sky)}
+.stp{display:flex;align-items:center;gap:14px;justify-content:center;margin:14px 0}.stp button{width:44px;height:44px;border-radius:12px;border:0;background:var(--sky);font-size:24px;font-weight:900;color:var(--deep)}.stp b{font-size:22px;min-width:30px;text-align:center}
+input,textarea{width:100%;border:1.5px solid #cfe3f3;border-radius:12px;padding:12px;font:inherit;background:#fbfdff}
+label{display:block;font-size:13px;color:var(--muted);font-weight:700;margin:10px 0 4px}
+.btn{width:100%;border:0;border-radius:14px;padding:15px;font-weight:900;font-size:17px;background:var(--coral);color:#fff;margin-top:14px}.btn.g{background:var(--sky);color:var(--deep)}
+.btn:disabled{opacity:.5}
+.ci{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #eef4f9}.ci .in{font-size:15px}
+.mini{display:flex;align-items:center;gap:6px}.mini button{width:32px;height:32px;border:0;border-radius:9px;background:var(--sky);font-weight:900;font-size:18px;color:var(--deep)}
+.tot{display:flex;justify-content:space-between;font-weight:900;font-size:19px;color:var(--deep);margin-top:12px}
+.note{font-size:13px;color:var(--muted)}
+.center{text-align:center;padding:60px 24px;color:var(--muted)}.center .big{font-size:56px}
+.ord{background:#fff;border-radius:16px;padding:14px;margin-top:10px;box-shadow:0 2px 8px #0b3c5d12}
+.ord .s{font-weight:900;margin-bottom:6px}.s.ok{color:var(--ok)}.s.no{color:#c62828}.s.wait{color:#b26a00}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#102a43;color:#fff;padding:10px 16px;border-radius:12px;z-index:40;font-weight:700;font-size:14px;max-width:90vw;text-align:center}
+.spin{width:38px;height:38px;border:4px solid #cfe3f3;border-top-color:var(--sea);border-radius:50%;animation:sp 1s linear infinite;margin:0 auto 12px}@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header class="hdr"><div class="hrow"><img src="logo.jpg" alt=""><div><h1>Sal y Mar</h1><small>Restaurante Familiar · Menú</small></div><div class="mesa" id="mesa" hidden></div></div></header>
+<div id="warn"></div>
+<nav class="chips" id="chips" hidden></nav>
+<main id="main"><div class="center"><div class="spin"></div>Cargando el menú…</div></main>
+<button class="bar hide" id="bar"></button>
+<script src="remote.js"></script>
+<script src="cliente.js"></script>
+</body>
+</html>
