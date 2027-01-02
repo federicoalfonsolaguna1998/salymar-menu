@@ -69,4 +69,4 @@ static func path_mask(x:float,z:float)->float:
 	if z>-441.0 or z<-770.0: return 0.0
 	return 1.0-smoothstep(4.5 if z>-690.0 else 26.0,7.5 if z>-690.0 else 34.0,absf(x-path_x(z)))
 ## Puntos de interes
-const POI := {"casa":Vector3(-338,0.15,196.5),"ropa":Vector3(-101,0.15,-17.0),"armeria":Vector3(118,0.15,-17.0),"taller":Vector3(214,0,214),"clinica":Vector3(-142,0.15,-178)}
+const POI := {"casa":Vector3(143.6,0.17,235.8),"ropa":Vector3(-101,0.15,-17.0),"armeria":Vector3(118,0.15,-17.0),"taller":Vector3(214,0,214),"clinica":Vector3(-142,0.15,-178)}

@@ -200,7 +200,7 @@ func update_sky():
 	var oc:=smoothstep(.6,1.0,cloud)
 	var top:=Color(.012,.02,.055).lerp(Color(.10,.26,.62),d).lerp(Color(.20,.20,.42),dusk*.5).lerp(Color(.36,.40,.46)*lerpf(.06,1,d),oc*.85); var hor:=Color(.05,.055,.09).lerp(Color(.62,.74,.86),d).lerp(Color(1.0,.50,.24),dusk*.8).lerp(Color(.56,.59,.62)*lerpf(.10,1,d),oc*.85); var sc:=Color(1,.55,.25).lerp(Color(1,.95,.84),smoothstep(.05,.5,el))
 	sky_m.set_shader_parameter("sun_dir",sd); sky_m.set_shader_parameter("top",top); sky_m.set_shader_parameter("hor",hor); sky_m.set_shader_parameter("suncol",sc*(1-oc*.9)); sky_m.set_shader_parameter("cloud",cloud); sky_m.set_shader_parameter("nightf",night)
-	var e:=env.environment; e.fog_light_color=hor; e.fog_density=.00085+.0045*rain+.0006*dusk; e.ambient_light_energy=lerpf(1.0,1.5,night)*lerpf(1,1.1,oc); e.ambient_light_sky_contribution=lerpf(.45,.4,night); e.ambient_light_color=Color(.80,.76,.70).lerp(Color(.16,.20,.34),night); e.tonemap_exposure=lerpf(1.02,1.25,night)
+	var e:=env.environment; e.fog_light_color=hor; e.fog_density=.0005+.0045*rain+.0006*dusk; e.ambient_light_energy=lerpf(1.5,1.7,night)*lerpf(1,1.1,oc); e.ambient_light_sky_contribution=lerpf(.45,.4,night); e.ambient_light_color=Color(.80,.76,.70).lerp(Color(.16,.20,.34),night); e.tonemap_exposure=lerpf(1.02,1.25,night)
 	if el>.02: sun.look_at_from_position(Vector3.ZERO,-sd,Vector3.UP); sun.light_color=sc; sun.light_energy=lerpf(.0,1.75,smoothstep(.02,.3,el))*(1-oc*.82)
 	else: sun.look_at_from_position(Vector3.ZERO,-Vector3(-.4,.6,-.5),Vector3.UP); sun.light_color=Color(.55,.68,1); sun.light_energy=.16*night
 	sun.shadow_opacity=1.0-oc*.5; RenderingServer.global_shader_parameter_set("night",night)

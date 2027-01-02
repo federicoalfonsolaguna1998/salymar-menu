@@ -26,6 +26,7 @@ func _ready():
 	var s:Node=scenes[kind].instantiate(); 
 	for n in s.get_children(): var nm:=String(n.name); s.remove_child(n); n.owner=null; add_child(n); _reg(nm,n)
 	s.free(); set_color(col_hex)
+	if kind=="moto": steerw=Node3D.new(); steerw.position=Vector3(0,.98,-.40); add_child(steerw)
 	if kind=="heli": return
 	set_mode(mode)
 func _reg(nm:String,n:Node3D):
@@ -50,7 +51,7 @@ func set_color(hex:String):
 	for n in nears+[far]: 
 		if n is MeshInstance3D: for k in n.mesh.get_surface_count(): if n.mesh.surface_get_material(k) and n.mesh.surface_get_material(k).resource_name=="paint": n.set_surface_override_material(k,paint)
 func set_mode(m:int):
-	mode=m
+	mode=m; pv_=last_v
 	match m:
 		M.LANE: freeze_mode=FREEZE_MODE_KINEMATIC; freeze=true; collision_mask=0
 		M.PARK: freeze_mode=FREEZE_MODE_STATIC; freeze=true; collision_mask=0
@@ -85,7 +86,7 @@ func _physics_process(dt):
 		var wi:=i if !moto else (0 if i<2 else 1)
 		if wi<wheels.size() and (!moto or i%2==0):
 			var w:=wheels[wi]; w.position.y=lerpf(w.position.y,wr+clampf(vis,-.14,.16),.5); roll+=spd/wr*dt*.25; var ry:=(steer_v if i<2 else 0.0)+(PI if (i%2==0 and !moto) else 0.0); w.basis=Basis(Vector3.UP,ry)*Basis(Vector3.RIGHT,-roll if (i%2==1 or moto) else roll)
-	if steerw: steerw.rotation.y=0; steerw.basis=Basis(Vector3.RIGHT,deg_to_rad(62))*Basis(Vector3.UP,steer_v*4.0) if true else steerw.basis
+	if steerw and !moto: steerw.basis=Basis(Vector3.RIGHT,deg_to_rad(62))*Basis(Vector3.UP,steer_v*4.0)
 	if moto: # equilibrio asistido
 		var lean:=clampf(-steer_v*absf(spd)*.14,-.6,.6); var tgt:=Vector3.UP.rotated(f,-lean*-1.0); if grounded>0: angular_velocity+=(up.cross(tgt)*14.0-f*angular_velocity.dot(f)*.18)*dt*6.0
 	elif grounded==0: angular_velocity+=(f*steer*-.0+global_basis.x*throttle*-.0)*dt
@@ -108,7 +109,7 @@ func _impact(v:Vector3,dt):
 	var dv:=(v-pv_).length(); pv_=v
 	if dv>3.2 and dv<80 and grounded>=0 and still<2:
 		damage((dv-2.6)*2.3/(1.0+mass*.00018),null); Sfx.at("choque",global_position,clampf(dv*1.3-14,-14,6),randf_range(.85,1.15)); if driver==Game.player and Game.player: Game.cam.shake(clampf(dv*.035,0,.6)); Input.vibrate_handheld(60)
-		if dv>6: Game.world.get_parent().fx.sparks(global_position+forward()*sp.L*.45+Vector3(0,.6,0))
+		if dv>6: Game.fx.sparks(global_position+forward()*sp.L*.45+Vector3(0,.6,0))
 func damage(a:float,who):
 	if dead: return
 	if who: hit_by=who
@@ -117,16 +118,19 @@ func damage(a:float,who):
 		if !has_meta("own"): paint=paint.duplicate(); set_meta("own",1)
 		for n in nears+[far]: if n is MeshInstance3D: for k in n.mesh.get_surface_count(): if n.mesh.surface_get_material(k) and n.mesh.surface_get_material(k).resource_name=="paint": n.set_surface_override_material(k,paint)
 		paint.set_shader_parameter("damage",d)
-	if hp<45 and !smoke: smoke=Game.world.get_parent().fx.smoke_on(self,Vector3(0,sp.H*.62,-sp.L*.38),Color(.25,.25,.25,.5))
-	if hp<=0 and burn<=0: burn=4.5; fire=Game.world.get_parent().fx.fire_on(self,Vector3(0,sp.H*.6,-sp.L*.33)); if mode==M.PARK: to_phys(); owner_mission=owner_mission
+	if hp<45 and !smoke: smoke=Game.fx.smoke_on(self,Vector3(0,sp.H*.62,-sp.L*.38),Color(.25,.25,.25,.5))
+	if hp<=0 and burn<=0: burn=4.5; fire=Game.fx.fire_on(self,Vector3(0,sp.H*.6,-sp.L*.33)); if mode==M.PARK: to_phys(); owner_mission=owner_mission
 	if mode==M.LANE and a>8: Game.traffic.release(self)
-func repair(): hp=100; burn=0; dead=false; if smoke: smoke.queue_free(); smoke=null
+func repair():
+	hp=100; burn=0; dead=false
+	if smoke: smoke.queue_free(); smoke=null
+	if fire: fire.queue_free(); fire=null
 func explode():
 	if dead: return
-	dead=true; burn=0; hp=0; to_phys(); linear_velocity+=Vector3(randf_range(-1,1),6.5,randf_range(-1,1)); angular_velocity+=Vector3(randf_range(-2,2),0,randf_range(-2,2)); Game.world.get_parent().fx.explosion(global_position+Vector3(0,.8,0)); if paint is ShaderMaterial: paint.set_shader_parameter("col",Color(.03,.03,.03)); paint.set_shader_parameter("damage",1.0)
+	dead=true; burn=0; hp=0; to_phys(); linear_velocity+=Vector3(randf_range(-1,1),6.5,randf_range(-1,1)); angular_velocity+=Vector3(randf_range(-2,2),0,randf_range(-2,2)); Game.fx.explosion(global_position+Vector3(0,.8,0)); if paint is ShaderMaterial: paint.set_shader_parameter("col",Color(.03,.03,.03)); paint.set_shader_parameter("damage",1.0)
 	siren=false; ai={}; lights(false)
 	if driver and driver.has_method("vehicle_exploded"): driver.vehicle_exploded()
-	Combat.blast(global_position,7.0,110.0,self,hit_by); get_tree().create_timer(45).timeout.connect(func(): if is_instance_valid(self) and driver==null: queue_free())
+	Combat.blast(global_position,7.0,110.0,self,hit_by); get_tree().create_timer(45).timeout.connect(func(): if is_instance_valid(self) and driver==null: Game.traffic.cars.erase(self); Game.traffic.loose.erase(self); queue_free())
 func lights(on:bool): lights_on=on
 func _process(dt):
 	if burn>0: burn-=dt; if burn<=0: explode()
@@ -149,7 +153,7 @@ func _fx(_dt):
 	if driver==Game.player and Game.player:
 		if !eng: eng=AudioStreamPlayer3D.new(); eng.stream=Sfx.stream("motor_moto" if kind=="moto" else ("motor_diesel" if kind in ["bus","truck"] else ("motor_v8" if kind in ["sport","patrol","polpickup","pickup"] else "motor"))); eng.unit_size=9; add_child(eng); eng.play(); skid=AudioStreamPlayer3D.new(); skid.stream=Sfx.stream("derrape"); skid.unit_size=9; skid.volume_db=-60; add_child(skid); skid.play()
 		eng.pitch_scale=clampf((.62+rpm*1.15)*K[6],.3,3.0); eng.volume_db=lerpf(-9.0,1.0,clampf(absf(throttle)*.6+rpm*.4,0,1)); skid.volume_db=lerpf(skid.volume_db,linear_to_db(clampf(slip*1.6,.0001,.8)),.3)
-		if slip>.25 and grounded>2 and Engine.get_physics_frames()%4==0: Game.world.get_parent().fx.puff(global_transform*Vector3(.6 if randf()<.5 else -.6,.15,-sp.yb),Color(.8,.8,.8,.35))
+		if slip>.25 and grounded>2 and Engine.get_physics_frames()%4==0: Game.fx.puff(global_transform*Vector3(.6 if randf()<.5 else -.6,.15,-sp.yb),Color(.8,.8,.8,.35))
 	elif eng and driver==null: eng.queue_free(); skid.queue_free(); eng=null; skid=null
 	if siren!=(sir!=null):
 		if siren: sir=AudioStreamPlayer3D.new(); sir.stream=Sfx.stream("sirena"); sir.unit_size=16; sir.max_distance=220; add_child(sir); sir.play(randf()*2)
@@ -157,3 +161,15 @@ func _fx(_dt):
 func honk(): if horn_t<=0: horn_t=randf_range(1.2,3.0); Sfx.at("bocina2" if kind in ["bus","truck","combi"] else "bocina",global_position+Vector3.UP,0,randf_range(.9,1.1))
 func seat_pos()->Vector3: return Vector3(sp.seat[0],sp.seat[1],sp.seat[2])
 func door_pos(left:=true)->Vector3: return global_transform*Vector3((-1 if left else 1)*(sp.W/2+.55),.1,sp.hinge[1]+.75 if kind!="moto" else .2)
+
+func spin_wheels(st: float):
+	var moto := kind == "moto"
+	for i in wheels.size():
+		var left: bool = !moto and i % 2 == 0; var front: bool = i < 2 if !moto else i == 0
+		wheels[i].basis = Basis(Vector3.UP, (st if front else 0.0) + (PI if left else 0.0)) * Basis(Vector3.RIGHT, roll if left else -roll)
+## reutiliza el vehiculo desde la reserva
+func reset(hex := ""):
+	hp = 100; dead = false; burn = 0; driver = null; ai = {}; throttle = 0; brake = 0; steer = 0; hand = false; siren = false; still = 0; flipt = 0; hit_by = null; owner_mission = false; last_v = Vector3.ZERO; steer_v = 0
+	for m in ["npc", "crew", "locked"]: if has_meta(m): remove_meta(m)
+	for d in doors: doors[d].rotation.y = 0; doors[d].set_meta("o", 0.0)
+	lstate = -1; col_hex = ""; set_color(hex)

@@ -2,8 +2,8 @@ extends Node
 ## Estado global, ajustes y guardado.
 signal toast(t:String,c:Color)
 const SAVE:="user://tuchta.save"
-var world; var player; var hud; var traffic; var police; var missions; var crowd; var cam
-var cfg:={"q":1,"sens":1.0,"aim_sens":0.6,"inv":false,"vol":0.9,"music":0.7,"fps60":false,"scale":0.0,"hud":1.0,"assist":true,"fps":false}
+var world; var player; var hud; var traffic; var police; var missions; var crowd; var cam; var fx; var main
+var cfg:={"q":1,"sens":1.0,"aim_sens":0.6,"inv":false,"vol":0.9,"music":0.7,"fps60":false,"scale":0.0,"hud":1.0,"assist":true,"fps":false,"aimtog":true,"arrows":false}
 var data:={}
 var started:=false
 var fps_avg:=30.0

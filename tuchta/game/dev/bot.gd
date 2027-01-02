@@ -1,0 +1,166 @@
+extends Node3D
+## Pruebas automaticas: recorre escenarios y guarda capturas.  args: escenario salida [hora] [x,y,z] 
+var S := "/tmp/claude-0/s/296689775840/scratchpad/"
+var P: Player
+var out := "bot"
+var n := 0
+func _ready():
+	var a := OS.get_cmdline_user_args(); out = a[1]
+	seed(5); Game.data = Game.defaults(); Game.cfg.q = int(OS.get_environment("Q")) if OS.has_environment("Q") else 1; Game.cfg.scale = 1.0; Game.cfg.fps = false
+	Engine.max_fps = 0
+	var hud := Hud.new(); add_child(hud); hud.fader.color.a = 0
+	for c in hud.fader.get_children(): c.queue_free()
+	hud.mode = "play"
+	var w := World.new(); w.hour = float(a[2]) if a.size() > 2 else 10.0; add_child(w); w.wx_timer = 1e9
+	var fx := Fx.new(); Game.fx = fx; add_child(fx); add_child(CamRig.new()); add_child(Traffic.new()); add_child(Crowd.new()); add_child(Police.new())
+	var mi := Missions.new(); Game.missions = mi; add_child(mi); mi.call_t = 1e9
+	P = Player.new(); add_child(P)
+	var at := Vector3(-101, .2, -14); if a.size() > 3: var f := a[3].split_floats(","); at = Vector3(f[0], f[1], f[2])
+	P.teleport(at, 0); Ctl.bot = true
+	RenderingServer.render_loop_enabled = false
+	var t := 0
+	while (!w.ready_around(at) or t < 30) and t < 2000: await get_tree().process_frame; OS.delay_msec(4); t += 1
+	print("bloques listos ", t, " blocks ", w.blocks.size())
+	Game.started = true
+	await call(a[0])
+	print("FIN errores=ver log"); get_tree().quit()
+func tick(s: float):
+	# avanza s segundos simulados (tiempo fijo)
+	var k := int(s * 60); var i := 0
+	while i < k: await get_tree().physics_frame; i += 1
+func shot(name_ := ""):
+	RenderingServer.render_loop_enabled = true
+	Game.world.sky_t = 0; Game.world._lt = 0
+	for i in 2: await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(S + out + str(n) + ".png"); n += 1
+	RenderingServer.render_loop_enabled = false
+	print("captura ", n - 1, " ", name_, " draw=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " prim=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " phys_ms=", snappedf(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000, .01), " nodos=", Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+func trafico():
+	await tick(6); print("autos ", Game.traffic.cars.size(), " peds ", Game.crowd.peds.size())
+	Game.cam.yaw = PI * .75; Game.cam.pit = -.1; await tick(.3); await shot("calle")
+	Game.cam.yaw = PI * 1.3; await tick(8); await shot("calle2")
+	var still := 0; var tot := 0.0
+	for c in Game.traffic.cars: tot += c.ai.get("v", 0.0); if c.ai.get("v", 1.0) < .2: still += 1
+	print("velocidad media ", tot / Game.traffic.cars.size(), " parados ", still)
+	await tick(40); tot = 0; still = 0
+	for c in Game.traffic.cars: tot += c.ai.get("v", 0.0); if c.ai.get("v", 1.0) < .2: still += 1
+	print("t+40 autos ", Game.traffic.cars.size(), " media ", tot / Game.traffic.cars.size(), " parados ", still); await shot("calle3")
+func conducir():
+	Game.traffic.density = .6; await tick(2)
+	var v: Vehicle = Game.traffic.spawn("sedan", P.global_position + Vector3(0, .1, 8), PI / 2, "7a1a1f"); await tick(.5)
+	P.begin_enter(v); await tick(.6); await shot("entrar"); await tick(2.5); print("dentro ", P.vehicle == v, " y=", v.global_position.y)
+	Game.cam.idle_look = 9; Ctl.held["gas"] = true; var mx := 0.0
+	for k in 20: await tick(.2); mx = maxf(mx, v.spd); if k == 9: await shot("acelera")
+	print("vel ", v.spd, " max ", mx, " pos ", v.global_position, " rpm ", v.rpm)
+	Ctl.steer = .8; await tick(.9); await shot("gira"); print("yaw ", v.global_rotation.y)
+	Ctl.steer = 0; Ctl.held["gas"] = false; Ctl.held["brake"] = true; await tick(2.0); print("frenado ", v.spd, " hp ", v.hp)
+	Game.cam.fps_mode = true; await tick(.8); await shot("interior")
+	Ctl.held["brake"] = true; await tick(2); print("reversa ", v.spd); Ctl.held["brake"] = false; await tick(1)
+	Game.cam.fps_mode = false; Ctl.press("use"); await tick(1); print("fuera ", P.vehicle, " ", P.global_position); await shot("salir")
+
+func squad(c: Vector3, k: int, w := ["pistola", "sub", "rifle", "escopeta"]) -> Array:
+	var r: Array = []
+	for i in k:
+		var s := Soldier.make(["en1", "en2", "en3", "en4"][i % 4], "banda", w[i % w.size()], 77, .5); add_child(s)
+		s.global_position = c + Vector3((i % 3) * 2.2 - 2, .3, int(i / 3) * 2.4); s.post = s.global_position; r.append(s)
+	return r
+func cobertura():
+	# bodegas: campo de coberturas
+	P.give("rifle", 300); P.give("pistola", 60); P.equip("rifle"); Game.crowd.enabled = false
+	var c := Vector3(CityData.block(5, 3).get_center().x, .2, CityData.block(5, 3).get_center().y)
+	var es := squad(c + Vector3(6, 0, -12), 4); await tick(.4)
+	var cv := Cover.find(P.global_position, c + Vector3(6, 0, -12), 25); print("punto ", cv)
+	if cv.is_empty(): return
+	P.teleport(cv.pos + cv.n * .6, 0); await tick(.2); Ctl.press("cover"); await tick(.6); print("en cobertura ", P.cover_on, " alto ", P.cv.get("tall"))
+	var d: Vector3 = (es[0].global_position - P.global_position); Game.cam.yaw = atan2(-d.x, -d.z); Game.cam.pit = -.12
+	await tick(.6); await shot("cubierto")
+	Ctl.held["aim"] = true; await tick(.9); await shot("asomado"); print("pop ", P.pop, " popped ", P.popped)
+	P._assist(); Ctl.held["fire"] = true; await tick(1.0); await shot("dispara"); Ctl.held["fire"] = false; Ctl.held["aim"] = false
+	print("municion ", P.mag, " enemigos hp ", es.map(func(e): return e.hp if is_instance_valid(e) else -1), " estados ", es.map(func(e): return [e.state, e.cstate] if is_instance_valid(e) else 0), " mi hp ", P.hp)
+	P.god = true; await tick(6); print("t6 ", es.map(func(e): return [e.state, e.cstate, e.los_ok, snapped(e.global_position, Vector3.ONE * .1)] if is_instance_valid(e) else 0)); await shot("combate")
+	# mover lateral
+	var p0 := P.global_position; Ctl.move = Vector2(1, 0); await tick(.8); print("lateral ", p0.distance_to(P.global_position), " sigue ", P.cover_on); Ctl.move = Vector2.ZERO
+	# combate automatico
+	var fire := 0
+	for k in 60:
+		Ctl.held["aim"] = k % 4 != 3; 
+		var b = null; var bd := 1e9
+		for e in es: if is_instance_valid(e) and !e.dead and e.global_position.distance_to(P.global_position) < bd and Combat.los(P.eye(), e.chest(), [P.get_rid(), e.get_rid()]): bd = e.global_position.distance_to(P.global_position); b = e
+		if b and k % 4 != 3:
+			var to: Vector3 = b.chest() - Game.cam.global_position; Game.cam.yaw = atan2(-to.x, -to.z); Game.cam.pit = atan2(to.y, Vector2(to.x, to.z).length()); Ctl.held["fire"] = k % 2 == 0
+		else: Ctl.held["fire"] = false
+		await tick(.25)
+		if k == 20: await shot("tiroteo")
+	print("vivos ", es.filter(func(e): return is_instance_valid(e) and !e.dead).size(), " cover ", P.cover_on, " mun ", P.mag, P.ammo)
+func policia():
+	P.give("pistola", 100); await tick(2); Game.police.set_stars(3); P.god = true
+	for k in 6: await tick(4); print("t", k * 4, " unidades ", Game.police.units.map(func(u): return [u.act, u.v.ai.get("t"), snappedf(u.v.global_position.distance_to(P.global_position), 1), u.cops.map(func(c): return [c.vehicle != null, c.cstate] if is_instance_valid(c) else 0)]), " vis ", Game.police.visible_, " ev ", Game.police.evade)
+	await shot("rodeado")
+	Game.police.set_stars(5); await tick(10); print("heli ", Game.police.heli, " ", Game.police.heli.global_position if Game.police.heli else 0)
+	if Game.police.heli: var d: Vector3 = Game.police.heli.global_position - P.global_position; Game.cam.yaw = atan2(-d.x, -d.z); Game.cam.pit = .5
+	await tick(.3); await shot("heli")
+	P.god = false; await tick(12); print("hp ", P.hp, " dead ", P.dead)
+func choque():
+	Game.traffic.density = 1.5; await tick(4)
+	var v: Vehicle = Game.traffic.spawn(OS.get_environment("K") if OS.has_environment("K") else "suv", Vector3(CityData.cx(0) + 30, .1, CityData.az(0) - 2), PI / 2); await tick(.5); P.teleport(v.door_pos(true)); P.begin_enter(v); await tick(2.5); print("dentro ", P.vehicle == v)
+	Ctl.held["gas"] = true; await tick(4); await shot("veloz"); print("v ", v.spd, " hp ", v.hp, " cars lane ", Game.traffic.cars.filter(func(c): return c.mode == 0).size(), " phys ", Game.traffic.cars.filter(func(c): return c.mode == 1).size())
+	await tick(4); await shot("tras choque"); print("v ", v.spd, " hp ", v.hp, " pos ", v.global_position)
+	Ctl.held["gas"] = false; Ctl.held["brake"] = true; await tick(2); v.damage(200, null); await tick(3); await shot("fuego"); await tick(2.0); await shot("explota"); print("dead v ", v.dead, " p ", P.dead)
+## Partida real (main) con robot que completa misiones: args: mision m<N>
+func auto_mission(i: int):
+	var M: Missions = Game.missions; M.fast = true; M.called = i; Game.data.mission = i; P.god = true; P.give("rifle", 400)
+	Game.hud.play_mode(); var st: Vector3 = M.starts()[i]; await jump(st); M.start_story(i); var t := 0.0; var last := ""; var stuck := 0.0; var s0 := n
+	while Game.data.mission == i and t < float(OS.get_environment("MAXT") if OS.has_environment("MAXT") else "260"):
+		await tick(.25); t += .25
+		var ob: String = Game.hud.pad.obj
+		if ob.split(" (")[0].split(" ·")[0] != last: last = ob.split(" (")[0].split(" ·")[0]; print("  [%.0f] %s  -> %s" % [t, ob, M.target_pos]); if n - s0 < 5 and last != "": await shot(last)
+		if M.active == "" and Game.data.mission == i: print("  !! fallida: ", Game.hud.pad.big_sub); break
+		if M.in_scene or P.frozen or !P.enter.is_empty(): continue
+		# sube si hay vehiculo objetivo
+		var tp = M.target_pos
+		if P.vehicle == null and P.enter.is_empty():
+			var want: Vehicle = null
+			for v in M.keep: if is_instance_valid(v) and !v.dead and !v.has_meta("locked") and (tp != null and v.global_position.distance_to(tp) < 1.5) and v.driver == null and (v.kind != "truck" or "Sube" in ob): want = v
+			if want == null and ("Consigue" in ob or "Sube a un vehículo" in ob or "Detén" in ob or "Escapa" in ob) and M.keep.size() > 0 and is_instance_valid(M.keep[0]) and M.keep[0].driver == null and !M.keep[0].has_meta("locked"): want = M.keep[0]
+			if want == null and ("Consigue" in ob or "Detén" in ob): want = Game.traffic.spawn("sedan", P.global_position + Vector3(4, .1, 0), 0)
+			if want: P.teleport(want.door_pos(true)); await tick(.1); P.begin_enter(want); await tick(1.2); continue
+		# ataca
+		var b = null; var bd := 70.0
+		for e in M.foes: if is_instance_valid(e) and !e.dead and e.global_position.distance_to(P.global_position) < bd: bd = e.global_position.distance_to(P.global_position); b = e
+		if b and !("Lleva" in ob or "Sigue" in ob): 
+			b.take_damage(34, P, b.chest(), Vector3.FORWARD); continue
+		if "Detén" in ob and is_instance_valid(M.keep[0]): M.keep[0].damage(12, P)
+		if "policía" in ob: Game.police.evade += 4; Game.police.visible_ = false; continue
+		if "Sigue" in ob and P.vehicle and tp != null: P.vehicle.global_position = tp + (M.keep[0].global_basis.z * 32) + Vector3(0, .3, 0); P.vehicle.linear_velocity = Vector3.ZERO; continue
+		if tp != null:
+			if P.vehicle:
+				if "Punto" in ob: Game.traffic.place(P.vehicle, Transform3D(P.vehicle.global_basis, tp + Vector3(0, .2, 0))); P.vehicle.linear_velocity = Vector3.ZERO; await tick(.3)
+				else: await jump(tp, P.vehicle)
+			elif P.global_position.distance_to(tp) > 1.0: await jump(tp)
+	print("MISION ", i + 1, " ", "OK" if Game.data.mission == i + 1 else "NO COMPLETADA", " t=", t, " dinero ", Game.data.money)
+func jump(p: Vector3, v: Vehicle = null):
+	if v: Game.traffic.place(v, Transform3D(v.global_basis, Vector3(p.x, p.y + .4, p.z))); v.linear_velocity = Vector3.ZERO; P.global_position = v.global_position
+	else: P.teleport(Vector3(p.x, p.y + .3, p.z), 0)
+	var t := 0
+	while !Game.world.ready_around(p) and t < 600: await get_tree().process_frame; OS.delay_msec(3); t += 1
+	await tick(.3)
+func misiones():
+	for s in OS.get_environment("MI").split(","): await auto_mission(int(s) - 1); 
+func trabajos():
+	var M: Missions = Game.missions; M.fast = true; M.called = 99; P.god = true; P.give("rifle", 400)
+	for k in OS.get_environment("JO").split(","):
+		var s0: int = Game.data.side; var m0: int = Game.data.money; await jump(M.jobs()[k]); M.start_job(k); var t := 0.0
+		while Game.data.side == s0 and t < 90:
+			await tick(.25); t += .25
+			if M.active == "": break
+			if P.frozen: continue
+			var tp = M.target_pos
+			if P.vehicle == null and P.enter.is_empty():
+				for v in M.keep: if is_instance_valid(v) and tp != null and v.global_position.distance_to(tp) < 1.5: P.teleport(v.door_pos(true)); await tick(.1); P.begin_enter(v); await tick(1.4); break
+				if P.vehicle: continue
+			for e in M.foes: if is_instance_valid(e) and !e.dead: e.take_damage(40, P, e.chest(), Vector3.FORWARD); break
+			if tp != null and P.enter.is_empty():
+				if P.vehicle: Game.traffic.place(P.vehicle, Transform3D(P.vehicle.global_basis, Vector3(tp.x, .3, tp.z))); P.vehicle.linear_velocity = Vector3.ZERO; await tick(.2)
+				else: await jump(tp)
+		print("TRABAJO ", k, " ", "OK" if Game.data.side > s0 and Game.data.money > m0 else "FALLO", " +", Game.data.money - m0, " t=", t); if P.vehicle: P.exit_vehicle(); await tick(.5)

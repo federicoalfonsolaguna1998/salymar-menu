@@ -1,0 +1,10 @@
+{"saludo_m":["¿Qué onda?","Buenas tardes.","Hace un calorón, ¿verdad?","¿Ya probó los tamales de chipilín?","Con cuidado, joven."],
+"saludo_f":["Buenas.","¿Qué tal, joven?","Ay, qué calor hace.","¿No ha visto el colectivo de la ruta siete?","Con permiso."],
+"susto_m":["¡Traen pistola! ¡Corran!","¡Ay, Dios mío!","¡Llamen a la policía!"],
+"susto_f":["¡Ayuda! ¡Están disparando!","¡Corran, corran!","¡Auxilio!"],
+"enojo_m":["¡Ahora sí te pasaste!","¿Qué te traes, eh?"],
+"enojo_f":["¿Qué te pasa, animal?","¡Ahora vas a ver!"],
+"robo_m":["¡Oye! ¡Mi carro!","¡Rata! ¡Devuélveme mi carro!"],
+"robo_f":["¡Mi coche! ¡Policía!","¡No, mi coche no!"],
+"alto_m":["¡Alto ahí! ¡Policía!","¡Al suelo, ahora!","¡Suelta el arma!"],
+"alerta_m":["¡Ahí está, denle!","¡Es el mecánico!","¡Cúbranse, cúbranse!","¡Por la izquierda!"]}

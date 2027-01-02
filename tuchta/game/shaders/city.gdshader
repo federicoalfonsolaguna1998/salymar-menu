@@ -11,7 +11,7 @@ void vertex(){ layer=UV2.x; seed=UV2.y; wn=NORMAL; }
 float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
 void fragment(){
 	vec4 a=texture(ta,vec3(UV,layer));
-	float g=a.a; ALBEDO=a.rgb*COLOR.rgb;
+	float g=a.a; ALBEDO=a.rgb*pow(COLOR.rgb,vec3(.74));
 	vec3 n=texture(tn,vec3(UV,layer)).xyz;
 	NORMAL_MAP=n; NORMAL_MAP_DEPTH=1.0;
 	float up=step(.7,wn.y);
