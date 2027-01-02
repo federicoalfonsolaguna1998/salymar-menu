@@ -5,7 +5,6 @@ __pycache__/
 export_credentials.cfg
 # texturas que Godot vuelve a extraer de los .glb al importar
 game/chars/*.png
-game/chars/*.png.import
 build/
 *.apk
 *.idsig

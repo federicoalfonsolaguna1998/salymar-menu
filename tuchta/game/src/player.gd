@@ -116,7 +116,11 @@ func _assist():
 		var to: Vector3 = (best.chest() - c.global_position).normalized()
 		c.yaw = atan2(-to.x, -to.z); c.pit = asin(clampf(to.y, -1, 1))
 
+func _unsink():
+	var h := Combat.ray(global_position + Vector3(0, 1.7, 0), global_position + Vector3(0, .02, 0), 1)
+	if h and h.normal.y > .7 and h.position.y > global_position.y + .22: global_position.y = h.position.y + .04; velocity.y = 0; reset_physics_interpolation()
 func _foot(dt: float):
+	if Engine.get_physics_frames() % 15 == 0 and tween_move.is_empty(): _unsink()
 	var W := wdata(); var w := wish(); var m := Ctl.move.length()
 	if Ctl.tap("swap"): next_weapon()
 	if Ctl.tap("reload"): start_reload()

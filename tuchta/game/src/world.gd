@@ -184,8 +184,14 @@ func _process(dt):
 	sky_t-=dt; if sky_t<0: sky_t=1.0; update_sky()
 	if thunder>0: thunder-=dt; env.environment.background_energy_multiplier=1.0+maxf(0,sin(thunder*40))*thunder*4.0
 	elif rain>.5 and randf()<dt*.04: thunder=.45; Sfx.play("trueno",-4)
-	_lamps(dt)
+	_lamps(dt); _heads()
 var _wet:=0.0; var _off:=0.0; var _lt:=0.0
+var head:SpotLight3D
+func _heads():
+	if head==null: head=SpotLight3D.new(); head.spot_range=34; head.spot_angle=34; head.spot_angle_attenuation=.7; head.spot_attenuation=.9; head.light_color=Color(1,.93,.78); head.shadow_enabled=false; head.top_level=true; head.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(head)
+	var v=Game.player.vehicle if Game.player else null
+	head.visible=v!=null and night>.25 and !v.dead
+	if head.visible: var x:Transform3D=v.get_global_transform_interpolated(); head.global_transform=Transform3D(x.basis.orthonormalized()*Basis(Vector3.RIGHT,-.07),x*Vector3(0,.75,-v.sp.L*.5+.1)); head.light_energy=5.0*night
 func _lamps(dt):
 	_lt-=dt; if _lt>0: return
 	_lt=.35; if night<.05: for l in lights: l.light_energy=0
@@ -193,14 +199,14 @@ func _lamps(dt):
 		var c:=[]; for k in blocks: for p in blocks[k].lamps: var d:float=p.distance_squared_to(focus); if d<1600: c.append([d,p])
 		c.sort_custom(func(a,b): return a[0]<b[0])
 		for i in lights.size():
-			if i<c.size(): lights[i].position=c[i][1]-Vector3(0,.4,0); lights[i].light_energy=2.4*night
+			if i<c.size(): lights[i].position=c[i][1]-Vector3(0,.4,0); lights[i].light_energy=3.4*night
 			else: lights[i].light_energy=0
 func update_sky():
 	var a:=(hour-6.0)/12.0*PI; var el:=sin(a); var sd:=Vector3(cos(a)*.9,el,.38).normalized(); night=1.0-smoothstep(-.04,.16,el); var d:=smoothstep(.0,.35,el); var dusk:=(1.0-smoothstep(.0,.42,absf(el-.06)))
 	var oc:=smoothstep(.6,1.0,cloud)
-	var top:=Color(.012,.02,.055).lerp(Color(.10,.26,.62),d).lerp(Color(.20,.20,.42),dusk*.5).lerp(Color(.36,.40,.46)*lerpf(.06,1,d),oc*.85); var hor:=Color(.05,.055,.09).lerp(Color(.62,.74,.86),d).lerp(Color(1.0,.50,.24),dusk*.8).lerp(Color(.56,.59,.62)*lerpf(.10,1,d),oc*.85); var sc:=Color(1,.55,.25).lerp(Color(1,.95,.84),smoothstep(.05,.5,el))
+	var top:=Color(.03,.05,.125).lerp(Color(.10,.26,.62),d).lerp(Color(.20,.20,.42),dusk*.5).lerp(Color(.36,.40,.46)*lerpf(.06,1,d),oc*.85); var hor:=Color(.17,.145,.17).lerp(Color(.62,.74,.86),d).lerp(Color(1.0,.50,.24),dusk*.8).lerp(Color(.56,.59,.62)*lerpf(.10,1,d),oc*.85); var sc:=Color(1,.55,.25).lerp(Color(1,.95,.84),smoothstep(.05,.5,el))
 	sky_m.set_shader_parameter("sun_dir",sd); sky_m.set_shader_parameter("top",top); sky_m.set_shader_parameter("hor",hor); sky_m.set_shader_parameter("suncol",sc*(1-oc*.9)); sky_m.set_shader_parameter("cloud",cloud); sky_m.set_shader_parameter("nightf",night)
-	var e:=env.environment; e.fog_light_color=hor; e.fog_density=.0005+.0045*rain+.0006*dusk; e.ambient_light_energy=lerpf(1.5,1.7,night)*lerpf(1,1.1,oc); e.ambient_light_sky_contribution=lerpf(.45,.4,night); e.ambient_light_color=Color(.80,.76,.70).lerp(Color(.16,.20,.34),night); e.tonemap_exposure=lerpf(1.02,1.25,night)
+	var e:=env.environment; e.fog_light_color=hor; e.fog_density=.0005+.0045*rain+.0006*dusk; e.ambient_light_energy=lerpf(1.5,2.3,night)*lerpf(1,1.1,oc); e.ambient_light_sky_contribution=lerpf(.45,.4,night); e.ambient_light_color=Color(.80,.76,.70).lerp(Color(.34,.39,.56),night); e.tonemap_exposure=lerpf(1.02,1.25,night)
 	if el>.02: sun.look_at_from_position(Vector3.ZERO,-sd,Vector3.UP); sun.light_color=sc; sun.light_energy=lerpf(.0,1.75,smoothstep(.02,.3,el))*(1-oc*.82)
-	else: sun.look_at_from_position(Vector3.ZERO,-Vector3(-.4,.6,-.5),Vector3.UP); sun.light_color=Color(.55,.68,1); sun.light_energy=.16*night
+	else: sun.look_at_from_position(Vector3.ZERO,-Vector3(-.4,.6,-.5),Vector3.UP); sun.light_color=Color(.55,.68,1); sun.light_energy=.34*night
 	sun.shadow_opacity=1.0-oc*.5; RenderingServer.global_shader_parameter_set("night",night)

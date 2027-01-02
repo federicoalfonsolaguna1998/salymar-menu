@@ -351,7 +351,7 @@ func m3(r: int):
 	var b := free_spot(c, 6); got = 0; Game.crowd.drop("paquete", b, 1, true)
 	target_pos = b; obj("Recupera la mercancía")
 	while got == 0:
-		await frame()
+		await frame(); obj("Baja del vehículo y recupera la mercancía" if Game.player.vehicle else "Recupera la mercancía")
 		if r != run: return false
 	target_pos = null; obj("")
 	Game.player.give("sub", 64)
@@ -385,7 +385,7 @@ func _race(r: int, ns: Array, fin: String, sp: float) -> bool:
 	Game.traffic.density = .45
 	var o := a + d * 14; var my := car("sport", o - rt * 2.0 - d * 7, yaw, "1864ab"); var riv: Array = []; var kinds := ["sport", "hatch", "sedan"]
 	for i in 3:
-		var v := car(kinds[i], o + rt * (2.0 if i % 2 == 0 else -2.0) - d * (7.0 * int((i + 1) / 2) - 0.0) + (d * 0), yaw); riv.append(v)
+		var v := car(kinds[i], o + rt * (2.0 if i % 2 == 0 else -2.0) - d * (7.0 * int(i / 2)), yaw); riv.append(v)
 	target_pos = my.global_position; obj("Sube al auto azul")
 	while Game.player.vehicle != my:
 		await frame()
@@ -443,7 +443,7 @@ func m6(r: int):
 	if !await kill(g, "Encárgate de los hombres del Cañón", r): return false
 	got = 0; var b := free_spot(mid(-6, 3, "c"), 7); Game.crowd.drop("paquete", b, 1, true); target_pos = b; obj("Toma la libreta")
 	while got == 0:
-		await frame()
+		await frame(); obj("Baja del vehículo y toma la libreta" if Game.player.vehicle else "Toma la libreta")
 		if r != run: return false
 	target_pos = null; obj(""); return await say("m6_fin", r)
 func m7(r: int):

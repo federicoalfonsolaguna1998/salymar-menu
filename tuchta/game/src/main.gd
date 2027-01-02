@@ -22,7 +22,7 @@ func build():
 	game = g
 	# vista de menu: parque central
 	w.focus = Vector3(20, 0, 30)
-	Game.cam.play_shot(Vector3(-30, 9, 34), Vector3(46, 13, 40), Vector3(20, 6, -20), Vector3(30, 7, -20), 60, 55)
+	Game.cam.play_shot(Vector3(-150, 3.2, 4.2), Vector3(-40, 5.5, 4.2), Vector3(-60, 6, -2), Vector3(60, 8, -6), 70, 52)
 var game: Node3D
 func start():
 	if playing: return
@@ -30,10 +30,10 @@ func start():
 	Game.hud.loading(true)
 	var p := Player.new(); game.add_child(p); p.frozen = true
 	var at: Vector3 = Game.data.get("pos", CityData.POI.casa + Vector3(0, 0, 0))
-	p.teleport(at, Game.data.get("yaw", 0.0))
+	p.teleport(at, Game.data.get("yaw", PI))
 	p.died.connect(_died)
 	await settle(at)
-	Game.cam.end_cine(); Game.cam.yaw = Game.data.get("yaw", 0.0)
+	Game.cam.end_cine(); Game.cam.yaw = Game.data.get("yaw", PI)
 	p.frozen = false; Game.started = true
 	Game.hud.loading(false); Game.hud.play_mode()
 	Game.missions.begin()

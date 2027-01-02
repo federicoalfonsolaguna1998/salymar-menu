@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://loiks0ks01rg"
-path="res://.godot/imported/service_pistol_service_pistol_nor_gl_1k.jpg-c5d98d957278914054f17fde525c2858.ctex"
+path.s3tc="res://.godot/imported/service_pistol_service_pistol_nor_gl_1k.jpg-c5d98d957278914054f17fde525c2858.s3tc.ctex"
+path.etc2="res://.godot/imported/service_pistol_service_pistol_nor_gl_1k.jpg-c5d98d957278914054f17fde525c2858.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4209af1714ad04dbbcc3f740d164676a"
@@ -14,17 +16,17 @@ generator_parameters={
 [deps]
 
 source_file="res://props/service_pistol_service_pistol_nor_gl_1k.jpg"
-dest_files=["res://.godot/imported/service_pistol_service_pistol_nor_gl_1k.jpg-c5d98d957278914054f17fde525c2858.ctex"]
+dest_files=["res://.godot/imported/service_pistol_service_pistol_nor_gl_1k.jpg-c5d98d957278914054f17fde525c2858.s3tc.ctex", "res://.godot/imported/service_pistol_service_pistol_nor_gl_1k.jpg-c5d98d957278914054f17fde525c2858.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

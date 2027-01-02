@@ -114,9 +114,12 @@ func auto_mission(i: int):
 	while Game.data.mission == i and t < float(OS.get_environment("MAXT") if OS.has_environment("MAXT") else "260"):
 		await tick(.25); t += .25
 		var ob: String = Game.hud.pad.obj
+		if OS.has_environment("DBG") and fmod(t, 3.0) == 0: print("   dbg t=%.1f scene=%s frozen=%s enter=%s veh=%s pos=%s act=%s dead=%s paused=%s" % [t, M.in_scene, P.frozen, P.enter, P.vehicle, P.global_position, M.active, P.dead, get_tree().paused])
 		if ob.split(" (")[0].split(" ·")[0] != last: last = ob.split(" (")[0].split(" ·")[0]; print("  [%.0f] %s  -> %s" % [t, ob, M.target_pos]); if n - s0 < 5 and last != "": await shot(last)
 		if M.active == "" and Game.data.mission == i: print("  !! fallida: ", Game.hud.pad.big_sub); break
 		if M.in_scene or P.frozen or !P.enter.is_empty(): continue
+		if "Sube al" in ob and P.vehicle and tp_far(M): P.exit_vehicle(); await tick(.5); continue
+		if "Baja del" in ob: P.exit_vehicle(); await tick(.6); continue
 		# sube si hay vehiculo objetivo
 		var tp = M.target_pos
 		if P.vehicle == null and P.enter.is_empty():
@@ -132,13 +135,17 @@ func auto_mission(i: int):
 			b.take_damage(34, P, b.chest(), Vector3.FORWARD); continue
 		if "Detén" in ob and is_instance_valid(M.keep[0]): M.keep[0].damage(12, P)
 		if "policía" in ob: Game.police.evade += 4; Game.police.visible_ = false; continue
-		if "Sigue" in ob and P.vehicle and tp != null: P.vehicle.global_position = tp + (M.keep[0].global_basis.z * 32) + Vector3(0, .3, 0); P.vehicle.linear_velocity = Vector3.ZERO; continue
+		if "Sigue" in ob and P.vehicle and tp != null:
+			var tv: Vehicle = M.keep[0]
+			if t > 8 and tv.ai.get("path", []).size() > 1: var la: Vector3 = tv.ai.path[-1]; tv.ai.path = [la]; Game.traffic.place(tv, Transform3D(Basis(Vector3.UP, -PI / 2), la + Vector3(-30, .3, 0))); tp = tv.global_position
+			P.vehicle.global_position = tp + (M.keep[0].global_basis.z * 32) + Vector3(0, .3, 0); P.vehicle.linear_velocity = Vector3.ZERO; continue
 		if tp != null:
 			if P.vehicle:
 				if "Punto" in ob: Game.traffic.place(P.vehicle, Transform3D(P.vehicle.global_basis, tp + Vector3(0, .2, 0))); P.vehicle.linear_velocity = Vector3.ZERO; await tick(.3)
 				else: await jump(tp, P.vehicle)
 			elif P.global_position.distance_to(tp) > 1.0: await jump(tp)
 	print("MISION ", i + 1, " ", "OK" if Game.data.mission == i + 1 else "NO COMPLETADA", " t=", t, " dinero ", Game.data.money)
+func tp_far(M) -> bool: return M.target_pos != null and P.vehicle.global_position.distance_to(M.target_pos) > 1.5
 func jump(p: Vector3, v: Vehicle = null):
 	if v: Game.traffic.place(v, Transform3D(v.global_basis, Vector3(p.x, p.y + .4, p.z))); v.linear_velocity = Vector3.ZERO; P.global_position = v.global_position
 	else: P.teleport(Vector3(p.x, p.y + .3, p.z), 0)
@@ -164,3 +171,16 @@ func trabajos():
 				if P.vehicle: Game.traffic.place(P.vehicle, Transform3D(P.vehicle.global_basis, Vector3(tp.x, .3, tp.z))); P.vehicle.linear_velocity = Vector3.ZERO; await tick(.2)
 				else: await jump(tp)
 		print("TRABAJO ", k, " ", "OK" if Game.data.side > s0 and Game.data.money > m0 else "FALLO", " +", Game.data.money - m0, " t=", t); if P.vehicle: P.exit_vehicle(); await tick(.5)
+func piso():
+	for q in [Vector3(214,0,214),Vector3(209,0,215),Vector3(206,0,206),Vector3(143.6,0,235.8),Vector3(530,0,284),Vector3(326,0,-279)]:
+		await jump(q); var h := Combat.ray(q + Vector3(0, 2.0, 0), q - Vector3(0, 5, 0), 1); print("piso ", q, " -> ", h.get("position"), " jug ", P.global_position)
+		await shot("piso")
+func vistas():
+	Game.hud.visible = false; var W = Game.world
+	if OS.has_environment("LL"): W.set_weather(1.0); W.cloud = .95; W.rain = 1.0; W.sky_t = 0; W._wet = 1.0
+	P.visible = false
+	for q in [[Vector3(-60, 3, 4), Vector3(60, 5, -6)], [Vector3(60, 9, 50), Vector3(10, 5, -20)], [Vector3(-420, 4, -10), Vector3(-370, 3, -40)], [Vector3(-560, 7, 12), Vector3(-610, 4, -40)], [Vector3(300, 3, 4), Vector3(360, 7, -40)], [Vector3(117, 50, -690), Vector3(60, 10, 0)]]:
+		if OS.has_environment("LL"): W.rain = 1.0
+		W.focus = q[0]; await jump(Vector3(q[0].x, .3, q[0].z) if q[0].z > -440 else Vector3(118, 35, -700)); Game.cam.play_shot(q[0], q[0], q[1], q[1], 99, 62); await tick(1.2); await shot("v")
+func noche():
+	await jump(Vector3(-60, .2, 5.5)); var v: Vehicle = Game.traffic.spawn("sport", Vector3(-56, .3, 5.5), -PI / 2); P.begin_enter(v); await tick(3.5); await shot("faros"); Game.cam.toggle(); await tick(1); await shot("interior")

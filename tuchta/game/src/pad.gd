@@ -91,7 +91,7 @@ func _process(dt: float):
 	for t in toasts.duplicate():
 		t[2] -= dt
 		if t[2] <= 0: toasts.erase(t)
-	big_t -= dt; vn_t -= dt; zone_t -= dt; sub_t -= dt; tip_t -= dt
+	big_t -= dt; vn_t -= dt; zone_t -= dt; sub_t -= dt; if big_t <= 0: tip_t -= dt
 	if sub_t <= 0: sub = ""
 	letter = move_toward(letter, 1.0 if (Game.cam and !Game.cam.cine.is_empty() and h.mode != "menu") else 0.0, dt * 3)
 	if playing():
@@ -126,13 +126,14 @@ func _draw():
 	_messages()
 func _subs():
 	if sub == "": return
-	var f = h.f_txt; var w := minf(size.x * .62, 820); var y := size.y - 62.0
+	var f = h.f_txt; var cn: bool = letter > .5; var w := minf(size.x * (.66 if cn else .37), 860); var y := size.y - (20.0 if cn else 34.0)
 	var ls: Array = []; var cur := ""
 	for word in sub.split(" "):
 		if f.get_string_size(cur + " " + word, HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x > w: ls.append(cur); cur = word
 		else: cur = (cur + " " + word).strip_edges()
 	ls.append(cur); y -= (ls.size() - 1) * 28
-	if sub_who != "": txt(Vector2(size.x / 2, y - 28), sub_who, 18, Hud.ORO, HORIZONTAL_ALIGNMENT_CENTER)
+	if cn: y = size.y - size.y * .11 + 30 if ls.size() > 1 else y - 12
+	if sub_who != "": txt(Vector2(size.x / 2, y - (36 if cn else 27)), sub_who, 18, Hud.ORO, HORIZONTAL_ALIGNMENT_CENTER)
 	for l in ls: txt(Vector2(size.x / 2, y), l, 23, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, -1, null, 7); y += 28
 func _messages():
 	var y := 150.0
@@ -142,7 +143,7 @@ func _messages():
 		if bar >= 0: 
 			var bw := 260.0; var o := Vector2(size.x / 2 - bw / 2, 98 if timer < 0 else 128); draw_rect(Rect2(o, Vector2(bw, 9)), Color(0, 0, 0, .6)); draw_rect(Rect2(o + Vector2(1, 1), Vector2((bw - 2) * clampf(bar, 0, 1), 7)), Color("e8533f")); txt(o + Vector2(bw / 2, 26), bar_name, 15, Color(1, 1, 1, .85), HORIZONTAL_ALIGNMENT_CENTER)
 	for t in toasts: txt(Vector2(26 + mg.size.x + 18, 44 + y - 150), t[0], 19, Color(t[1], clampf(t[2], 0, 1))); y += 27
-	if tip_t > 0 and Game.cam.cine.is_empty():
+	if tip_t > 0 and big_t <= 0 and Game.cam.cine.is_empty():
 		var w := minf(560, size.x * .5); var r := Rect2(size.x / 2 - w / 2, size.y * .30, w, 62); draw_style_box(h._box(Color(.04, .045, .06, .82), 8, 4, Hud.ORO), r); draw_multiline_string(h.f_txt, r.position + Vector2(18, 26), tip, HORIZONTAL_ALIGNMENT_LEFT, w - 32, 17, 2, Color.WHITE)
 	if big_t > 0:
 		var a := clampf(big_t, 0, 1) * clampf((4.2 - big_t) * 4, 0, 1); txt(Vector2(size.x / 2, size.y * .46), big_s, 84, Color(big_c, a), HORIZONTAL_ALIGNMENT_CENTER, -1, h.f_big, 10)
