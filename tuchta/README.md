@@ -51,7 +51,7 @@ MI=1,2,3,4 godot --headless --path game --fixed-fps 60 --audio-driver Dummy res:
 - El audio se generó y se carga, pero nadie lo ha escuchado para ajustar la mezcla.
 - Los edificios no tienen interior; las tiendas se usan desde un marcador en la puerta.
 - La ciudad es una versión compacta e inspirada, no un plano exacto de Tuxtla. Hay marcas y nombres ficticios.
-- El daño visual de los vehículos es por abolladuras en el material, piezas y humo, no deformación completa de la carrocería.
+- El daño visual de los vehículos se ve como pintura golpeada, humo y fuego; la carrocería no se deforma.
 - Los reflejos son del cielo, no de los edificios (límite de rendimiento móvil).
 - Las voces son sintéticas.
 - Solo ARM de 64 bits.
