@@ -3,8 +3,6 @@ __pycache__/
 *.keystore
 *.jks
 export_credentials.cfg
-# texturas que Godot vuelve a extraer de los .glb al importar
-game/chars/*.png
 build/
 *.apk
 *.idsig

@@ -406,9 +406,8 @@ func _build_obs():
 				for k in [-1, 0, 1]: obs.append([v.global_position + f * k, v.sp.W * .55])
 
 func _physics_process(dt: float):
-	if Game.player == null: return
 	clock += dt
-	var f: Vector3 = Game.player.global_position
+	var f: Vector3 = Game.player.global_position if Game.player else Game.world.focus
 	_upd_lamps(); _build_obs(); _parked(dt, f)
 	var R: float = Game.q(180.0, 215.0, 275.0)
 	spawn_t -= dt

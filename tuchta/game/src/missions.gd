@@ -64,7 +64,7 @@ func begin():
 		Game.data.intro = 1; run += 1; var r := run
 		var P: Player = Game.player; P.frozen = true; in_scene = true
 		var c: Vector3 = P.global_position
-		Game.cam.play_shot(Vector3(70, 26, 40), Vector3(-20, 15, 46), Vector3(20, 9, -20), Vector3(5, 8, -20), 7.5, 50)
+		Game.cam.play_shot(Vector3(-62, 27, 47), Vector3(-24, 15, 46), Vector3(10, 8, -20), Vector3(5, 8, -20), 7.5, 50)
 		Game.world.focus = Vector3(20, 0, 20)
 		Game.hud.big("TUCHTA", Hud.ORO, "Cartel de Chiapas")
 		await _line("intro", 0); if r != run: return

@@ -21,7 +21,7 @@ func build():
 	var m = Missions.new(); Game.missions = m; g.add_child(m)
 	game = g
 	# vista de menu: parque central
-	w.focus = Vector3(20, 0, 30)
+	w.focus = Vector3(-60, 0, 0)
 	Game.cam.play_shot(Vector3(-150, 3.2, 4.2), Vector3(-40, 5.5, 4.2), Vector3(-60, 6, -2), Vector3(60, 8, -6), 70, 52)
 var game: Node3D
 func start():
