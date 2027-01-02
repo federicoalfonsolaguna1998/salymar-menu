@@ -9,6 +9,9 @@ void vertex(){ vp=VERTEX; if(damage>0.){ vec3 q=VERTEX*3.1; float n=sin(q.x*2.3+
 void fragment(){
 	float n=texture(nz,vp.xz*.35+vp.y*.5).r; float low=smoothstep(.9,.25,vp.y);
 	float d=clamp(low*dirt*(.5+n)+damage*smoothstep(.45,.75,n)*.7,0.,.85);
-	ALBEDO=mix(col.rgb,mix(vec3(.32,.26,.19),vec3(.09),damage*.6),d); METALLIC=metal*(1.-d); ROUGHNESS=mix(.2,.85,d); SPECULAR=.65;
-	float f=pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),4.); ALBEDO+=f*.06;
+	// pintura de dos capas: base metalizada con hojuelas + barniz brillante; el polvo apaga ambas
+	float fl=texture(nz,vp.zy*9.+vp.x*7.).r; float fres=pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),4.);
+	ALBEDO=mix(col.rgb*mix(.92,1.1,fl*metal*1.5),mix(vec3(.32,.26,.19),vec3(.09),damage*.6),d)+fres*.04;
+	METALLIC=metal*(1.-d); ROUGHNESS=mix(.30+fl*.12*metal,.88,d); SPECULAR=.6;
+	CLEARCOAT=1.-d; CLEARCOAT_ROUGHNESS=.06+d*.4;
 }

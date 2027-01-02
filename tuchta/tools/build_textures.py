@@ -7,7 +7,7 @@ def get(u): return subprocess.run(['curl','-sL','-m','120',u],capture_output=Tru
 def ph(n,m):
     f=f'{C}{n}_{m}.jpg'
     if not os.path.exists(f):
-        d=json.loads(get('https://api.polyhaven.com/files/'+n)); k={'d':['Diffuse','diff','Color'],'n':['nor_gl'],'r':['Rough']}[m]
+        d=json.loads(get('https://api.polyhaven.com/files/'+n)); k={'d':['Diffuse','diff','Color'],'n':['nor_gl'],'a':['arm']}[m]
         for q in k:
             if q in d: open(f,'wb').write(get(d[q]['1k']['jpg']['url']));break
     return Image.open(f).convert('RGB')
@@ -67,13 +67,26 @@ def curtain():
     im.putalpha(A);return im,FLAT
 def withA(im,a=0): im=im.convert('RGB');im.putalpha(Image.new('L',im.size,a));return im
 def T(n,g=None,con=1.,sat=None):
+    PHN['n']=n
     d=fit(ph(n,'d'));d=gray(d,g,con) if g else d;return withA(d),fit(ph(n,'n'))
 def noise(): a=np.full((S,S),232.)+rng.normal(0,4,(S,S));return withA(Image.fromarray(np.repeat(a.clip(0,255)[...,None],3,2).astype('u1'))),FLAT
+def orm(a,n,rough,metal=0.,glass=(.06,.0),con=.25):
+    '''oclusion/rugosidad/metal para capas dibujadas: cavidades desde el normal y brillo; el alfa marca vidrio'''
+    L=np.asarray(a.convert('L')).astype(float)/255;g=np.asarray(a.getchannel('A')).astype(float)/255;N=np.asarray(n.convert('RGB')).astype(float)/255*2-1
+    edge=np.asarray(Image.fromarray(((1-N[...,2]).clip(0,1)*255).astype('u1')).filter(ImageFilter.GaussianBlur(5))).astype(float)/255
+    ao=(1-edge*1.6).clip(.35,1);r=(rough+(L.mean()-L)*con).clip(.05,1);m=np.full_like(L,metal)
+    r=r*(1-g)+glass[0]*g;m=m*(1-g)+glass[1]*g;return Image.fromarray((np.stack([ao,r,m],2)*255).clip(0,255).astype('u1'))
+ROUGH={5:(.38,.5),6:(.5,.35),7:(.5,0.),12:(.35,.5),14:(.28,.6),15:(.72,0.)}
 LAY=[lambda:T('beige_wall_001',214,1.3),lambda:T('concrete_wall_008',172,1.1),lambda:T('red_brick_03'),lambda:T('concrete_floor_worn_001',190,1.2),lambda:T('concrete_pavement'),lambda:window(0),lambda:window(1),door,lambda:T('painted_metal_shutter',200,1.),lambda:T('corrugated_iron_02'),lambda:T('large_sandstone_blocks_01'),lambda:T('patterned_paving'),store,lambda:T('clay_roof_tiles_02'),curtain,noise]
+PHN={}
 def arrays():
-    A=Image.new('RGBA',(S*4,S*4));N=Image.new('RGB',(S*4,S*4))
-    for i,f in enumerate(LAY): a,n=f();A.paste(a,(i%4*S,i//4*S));N.paste(n.convert('RGB'),(i%4*S,i//4*S))
-    A.save(O+'city_a.png');N.save(O+'city_n.png')
+    global S
+    G=1024;A=Image.new('RGBA',(G*4,G*4));N=Image.new('RGB',(G*4,G*4));M=Image.new('RGB',(G*4,G*4))
+    for i,f in enumerate(LAY):
+        S=512 if i in ROUGH else G;PHN.pop('n',None);a,n=f();n=n.convert('RGB')
+        o=orm(a,n.resize(a.size),*ROUGH[i]) if i in ROUGH else ph(PHN['n'],'a')
+        for D,im in((A,a),(N,n),(M,o)):D.paste(Image.merge(im.mode,[c.resize((G,G),Image.LANCZOS) for c in im.split()]),(i%4*G,i//4*G)) # por canal: el alfa es mascara, no transparencia
+    S=512;A.save(O+'city_a.png');N.save(O+'city_n.png');M.save(O+'city_o.png')
 SHOPS=[('TOXXI','beb','#ffffff','#c8102e'),('TACOS DON CHUY','lob','#ffe34d','#b3261e'),('POLLOS JUCHUCHITO','alf','#ffffff','#d9480f'),('Abarrotes Lupita','pac','#ffffff','#1864ab'),('FARMACIA DEL SUR','rub','#ffffff','#2b8a3e'),('Papelería El Estudiante','rub','#1c1c1c','#ffd43b'),('Estética Rosy','pac','#ffffff','#c2255c'),('TALLER EL GÜERO','beb','#ffd43b','#212529'),('Carnicería La Vaquita','lob','#ffffff','#c92a2a'),('Panadería San Marcos','lob','#5f3dc4','#fff3bf'),('CREMERÍA CHIAPAS','alf','#1864ab','#f8f9fa'),('Zapatería El Paso','rub','#ffffff','#495057'),
 ('TORTILLERÍA LA ESPIGA','beb','#7c4a03','#ffe8a3'),('Pozol y Tascalate Doña Mari','lob','#ffffff','#846358'),('COCINA ECONÓMICA','alf','#ffffff','#e8590c'),('Tamales Chiapanecos','pac','#2b8a3e','#fff9db'),('CAFÉ DE LA SELVA','alf','#fff3bf','#3b2415'),('FERRETERÍA EL TORNILLO','rub','#ffffff','#e67700'),('ROPA EL JAGUAR','beb','#ffb300','#111111'),('ARMERÍA SURESTE','alf','#f1f3f5','#37410f'),('CLÍNICA SANTA ROSA','rub','#c92a2a','#ffffff'),('HOTEL GRIJALVA','alf','#ffd43b','#0b3d2e'),('BANCO DEL SURESTE','rub','#ffffff','#0b3d91'),('SUR GAS','beb','#ffffff','#087f5b'),
 ('MERCADO DEL CENTRO','alf','#ffffff','#9c36b5'),('PLAZA KRISTAL','beb','#ffffff','#1098ad'),('PLAZA AMÉRICAS','beb','#ffffff','#e03131'),('COMANDANCIA DE POLICÍA','rub','#ffffff','#14213d'),('SE VENDE · 961 000 0000','rub','#c92a2a','#ffffff'),('VULCANIZADORA 24 HRS','beb','#111111','#ffd43b'),('Carnitas El Rey','lob','#ffffff','#a61e4d'),('MARISCOS EL CAPI','alf','#ffffff','#1971c2'),('CIBER LA RED','beb','#63e6be','#212529'),('Florería Xóchitl','pac','#ffffff','#d6336c'),('MUEBLES LA CEIBA','alf','#ffffff','#5c3d1e'),('ÓPTICA VISIÓN','rub','#0b7285','#e3fafc'),
@@ -138,8 +151,11 @@ def foliage():
     a=np.asarray(im).copy();m=a[...,3]<8;bl=np.asarray(im.filter(ImageFilter.GaussianBlur(14))).astype(float);al=np.maximum(bl[...,3:4],1)/255;pre=(bl[...,:3]/1).clip(0,255)
     a[m,:3]=np.array([70,98,40]);Image.fromarray(a).save(O+'foliage.png')
 def ground():
-    for n,o in(('asphalt_02','asphalt'),('aerial_grass_rock','grass'),('dirt_aerial_02','dirt'),('aerial_rocks_02','rock')):
-        d=ph(n,'d');d.save(O+o+'_d.jpg',quality=90);ph(n,'n').save(O+o+'_n.jpg',quality=92) if o in('asphalt','rock') else 0
+    '''arreglo 2x2: asfalto, pasto, tierra, roca; color + normal + ORM'''
+    G=1024;A,N,M=[Image.new('RGB',(G*2,G*2)) for _ in range(3)]
+    for i,n in enumerate(('asphalt_02','aerial_grass_rock','dirt_aerial_02','aerial_rocks_02')):
+        for D,k in((A,'d'),(N,'n'),(M,'a')):D.paste(ph(n,k).resize((G,G),Image.LANCZOS),(i%2*G,i//2*G))
+    A.save(O+'ground_a.png');N.save(O+'ground_n.png');M.save(O+'ground_o.png')
 def decals():
     im=Image.new('RGB',(256,128),(245,245,240));d=ImageDraw.Draw(im);d.rectangle((0,0,255,30),fill='#0b6e4f');fittext(d,(0,0,256,30),'CHIAPAS · MÉXICO','rub','#fff',24);fittext(d,(0,30,256,126),'DRX·42·07','rub','#14213d',64);d.rectangle((1,1,254,126),outline='#222',width=3);im.save(O+'plate.png')
     im=Image.new('RGB',(1024,340),'#0b3d2e');d=ImageDraw.Draw(im);d.ellipse((760,20,1060,320),fill='#ffd43b');fittext(d,(20,20,760,210),'CERVEZA SELVA','alf','#ffd43b',110);fittext(d,(30,210,740,310),'Reparto · Tuchta, Chiapas','rub','#fff',50);im.save(O+'truckad.png')

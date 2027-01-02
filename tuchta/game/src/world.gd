@@ -11,7 +11,7 @@ func tex(n:String)->Texture: return load("res://tex/"+n)
 func _ready():
 	Game.world=self
 	var fn:=FastNoiseLite.new(); fn.frequency=.012; fn.fractal_octaves=5; noise=NoiseTexture2D.new(); noise.noise=fn; noise.seamless=true; noise.width=256; noise.height=256; noise.generate_mipmaps=true
-	mats.city=smat("city",{"ta":tex("city_a.png"),"tn":tex("city_n.png")}); mats.signs=smat("signs",{"tex":tex("signs.png")}); mats.road=smat("road",{"ad":tex("asphalt_d.jpg"),"an":tex("asphalt_n.jpg"),"nz":noise}); mats.terrain=smat("terrain",{"gr":tex("grass_d.jpg"),"di":tex("dirt_d.jpg"),"ro":tex("rock_d.jpg"),"nz":noise}); mats.foliage=smat("foliage",{"tex":tex("foliage.png")})
+	mats.city=smat("city",{"ta":tex("city_a.png"),"tn":tex("city_n.png"),"tr":tex("city_o.png"),"nz":noise}); mats.signs=smat("signs",{"tex":tex("signs.png")}); mats.road=smat("road",{"ga":tex("ground_a.png"),"gn":tex("ground_n.png"),"go":tex("ground_o.png"),"nz":noise}); mats.terrain=smat("terrain",{"ga":tex("ground_a.png"),"gn":tex("ground_n.png"),"go":tex("ground_o.png"),"nz":noise}); mats.foliage=smat("foliage",{"tex":tex("foliage.png")})
 	_sky(); _trees(); _static(); _rain()
 	for k in 5: var l:=OmniLight3D.new(); l.omni_range=15; l.light_color=Color(1,.74,.42); l.light_energy=0; l.omni_attenuation=1.2; l.light_specular=.6; add_child(l); lights.append(l)
 	apply_quality()
@@ -23,8 +23,9 @@ func _sky():
 	env=WorldEnvironment.new(); var e:=Environment.new(); env.environment=e; sky_m=smat("sky",{"nz":noise}); var s:=Sky.new(); s.sky_material=sky_m; s.radiance_size=Sky.RADIANCE_SIZE_64; s.process_mode=Sky.PROCESS_MODE_INCREMENTAL
 	e.sky=s; e.background_mode=Environment.BG_SKY; e.ambient_light_source=Environment.AMBIENT_SOURCE_SKY; e.reflected_light_source=Environment.REFLECTION_SOURCE_SKY; e.tonemap_mode=Environment.TONE_MAPPER_ACES; e.tonemap_white=6.0; e.fog_enabled=true; e.fog_sky_affect=0.0; e.fog_aerial_perspective=.0
 	e.adjustment_enabled=true; e.adjustment_saturation=1.0; e.adjustment_contrast=1.06; add_child(env)
-	sun=DirectionalLight3D.new(); sun.shadow_enabled=true; sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; sun.shadow_bias=.06; sun.shadow_normal_bias=1.6; sun.directional_shadow_blend_splits=true; sun.directional_shadow_fade_start=.85; add_child(sun)
+	sun=DirectionalLight3D.new(); sun.shadow_enabled=true; sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; sun.shadow_bias=.09; sun.shadow_normal_bias=2.8; sun.directional_shadow_blend_splits=true; sun.directional_shadow_fade_start=.85; add_child(sun)
 func apply_quality():
+	for k in ["city","terrain"]: mats[k].set_shader_parameter("hq",Game.cfg.q>=1)
 	var e:=env.environment; e.glow_enabled=Game.cfg.q>=1; e.glow_intensity=.55; e.glow_bloom=.02; e.glow_hdr_threshold=1.0
 	sun.shadow_enabled=true; sun.directional_shadow_max_distance=Game.q(38.0,62.0,95.0); sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL if Game.cfg.q==0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	RenderingServer.directional_shadow_atlas_set_size(Game.q(1024,2048,3072),true)
@@ -202,7 +203,7 @@ func _lamps(dt):
 			if i<c.size(): lights[i].position=c[i][1]-Vector3(0,.4,0); lights[i].light_energy=3.4*night
 			else: lights[i].light_energy=0
 func update_sky():
-	var a:=(hour-6.0)/12.0*PI; var el:=sin(a); var sd:=Vector3(cos(a)*.9,el,.38).normalized(); night=1.0-smoothstep(-.04,.16,el); var d:=smoothstep(.0,.35,el); var dusk:=(1.0-smoothstep(.0,.42,absf(el-.06)))
+	var a:=(hour-6.0)/12.0*PI; var el:=sin(a); var sd:=Vector3(cos(a)*.9+.16*tanh(cos(a)*40.0),el,.38).normalized(); night=1.0-smoothstep(-.04,.16,el); var d:=smoothstep(.0,.35,el); var dusk:=(1.0-smoothstep(.0,.42,absf(el-.06)))
 	var oc:=smoothstep(.6,1.0,cloud)
 	var top:=Color(.03,.05,.125).lerp(Color(.10,.26,.62),d).lerp(Color(.20,.20,.42),dusk*.5).lerp(Color(.36,.40,.46)*lerpf(.06,1,d),oc*.85); var hor:=Color(.17,.145,.17).lerp(Color(.62,.74,.86),d).lerp(Color(1.0,.50,.24),dusk*.8).lerp(Color(.56,.59,.62)*lerpf(.10,1,d),oc*.85); var sc:=Color(1,.55,.25).lerp(Color(1,.95,.84),smoothstep(.05,.5,el))
 	sky_m.set_shader_parameter("sun_dir",sd); sky_m.set_shader_parameter("top",top); sky_m.set_shader_parameter("hor",hor); sky_m.set_shader_parameter("suncol",sc*(1-oc*.9)); sky_m.set_shader_parameter("cloud",cloud); sky_m.set_shader_parameter("nightf",night)

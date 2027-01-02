@@ -236,3 +236,19 @@ func alcance():
 		var p: Vector3 = S[k][0]; await jump(Game.traffic.curb(p)); await tick(.3); var map := get_world_3d().navigation_map
 		var c: Vector3 = Game.traffic.curb(p); var path := NavigationServer3D.map_get_path(map, c, p, true); var e: float = M.flat(path[-1], p) if path.size() > 0 else 999.0
 		print("ALC ", "ok  " if e < S[k][1] else "MAL ", k, " ", p, " falta ", snappedf(e, .1), " m, desde la calle ", snappedf(M.flat(c, p), 1))
+func pbr():
+	# fotos fijas de materiales para comparar antes y despues (LLUVIA=1 moja la calle)
+	P.god = true; Game.data.libre = true; Game.hud.visible = false; Game.missions.amb_t = 1e9; var W: World = Game.world; var h := W.hour; W.day_speed = 0.0
+	if OS.has_environment("LLUVIA"): W.rain = 1.0; W.rain_t = 1.0
+	var cam := Camera3D.new(); cam.fov = 62; add_child(cam)
+	for s in [["pared", Vector3(150, 1.7, 84), Vector3(-1, .02, .35)], ["calle", Vector3(104, 1.5, 60), Vector3(.25, -.28, 1)], ["centro", Vector3(20, 2.2, 62), Vector3(.9, -.03, .45)], ["taller", Vector3(214, 1.8, 236), Vector3(-.2, -.02, -1)], ["cerro", Vector3(-60, 40, -500), Vector3(.2, -.35, -1)], ["heroe", Vector3(150, .2, 86), Vector3.ZERO], ["auto", Vector3(104, 1.2, 60), Vector3.ZERO]]:
+		if OS.has_environment("SOLO") and !(s[0] in OS.get_environment("SOLO").split(",")): continue
+		await jump(Vector3(s[1].x, .2, s[1].z)); await tick(.6); W.hour = h; P.visible = s[0] == "heroe"
+		if s[0] == "heroe": cam.global_position = P.global_position + Vector3(-sin(P.facing), 0, -cos(P.facing)) * 1.7 + Vector3(.4, 1.5, 0); cam.look_at(P.global_position + Vector3(0, 1.25, 0))
+		elif s[0] == "auto":
+			var v: Vehicle = null
+			for q in Game.traffic.cars: if v == null or q.global_position.distance_to(P.global_position) < v.global_position.distance_to(P.global_position): v = q
+			if v == null: print("sin auto"); continue
+			cam.global_position = v.global_position - v.forward() * -3.6 + Vector3(2.2, 1.5, 0); cam.look_at(v.global_position + Vector3(0, .6, 0))
+		else: cam.global_position = s[1]; cam.look_at(s[1] + s[2])
+		cam.make_current(); await shot(s[0])

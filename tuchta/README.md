@@ -24,6 +24,12 @@ Requisitos: Android 7.0 o superior, procesador ARM de 64 bits, OpenGL ES 3.0. Fu
 | Historia | 12 misiones cortas con voces, que empiezan solas: ve al lugar marcado, elimina a los narcos y listo; modo libre con emboscadas; 4 trabajos repetibles; tiendas de ropa, armas, taller, clínica y casa |
 | Ambiente | Ciclo día/noche, nubes, lluvia, charcos, truenos, alumbrado y faros |
 
+## Materiales PBR
+- Ciudad: 16 capas a 1024 px con color, normal y ORM (oclusión, rugosidad, metal), más desgaste y escurrimientos. Suelo: asfalto, pasto, tierra y roca igual.
+- Personajes: color, normal y ORM por pieza. Autos: pintura metalizada con barniz.
+- Mapas de Poly Haven (CC0); los de vidrios, puertas, aparadores y ropa se derivan del dibujo. Se regeneran con `tools/build_textures.py` y `tools/build_chars.py`.
+- En calidad **Baja** la ciudad y los cerros omiten el mapa ORM y el terreno también el relieve, para teléfonos modestos.
+
 ## Cómo van las misiones
 - Empiezas con pistola, subfusil, escopeta y chaleco. Los narcos atacan en cuanto empieza la primera misión.
 - El recuadro de arriba dice el paso actual, a dónde ir y los metros que faltan. Luz amarilla: destino. Flechas rojas: enemigos.

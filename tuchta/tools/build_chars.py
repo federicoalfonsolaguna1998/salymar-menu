@@ -182,7 +182,7 @@ def vnormals(V,F):
         q=V[f]; nn=np.cross(q[2]-q[0],q[3]-q[1]) if len(f)>3 else np.cross(q[1]-q[0],q[2]-q[0])
         for v in f:N[v]+=nn
     l=np.linalg.norm(N,axis=1,keepdims=True); return N/np.maximum(l,1e-9)
-def write_glb(path,N,surfs,tex,ntex=None):
+def write_glb(path,N,surfs,tex,ntex=None,otex=None):
     """surfs: [(pos,nor,uv,joints,weights,idx,alpha)]"""
     buf=bytearray();views=[];acc=[]
     def add(arr,ct,ty,tgt=None,mm=False):
@@ -204,12 +204,12 @@ def write_glb(path,N,surfs,tex,ntex=None):
     nb=len(nodes); nodes.append({'name':'Body','mesh':0,'skin':0}); nodes.append({'name':'Armature','children':[0,nb]})
     base=os.path.basename(path)[:-4]; tex.save(path[:-4]+'.png')
     imgs=[{'uri':base+'.png'}]; 
-    if ntex: ntex.convert('RGB').save(path[:-4]+'_n.png'); imgs.append({'uri':base+'_n.png'})
+    if ntex: ntex.convert('RGB').save(path[:-4]+'_n.png'); imgs.append({'uri':base+'_n.png'}); otex.resize((otex.width//2,)*2,Image.LANCZOS).save(path[:-4]+'_o.png'); imgs.append({'uri':base+'_o.png'})
     mats=[]
     for s in surfs:
         m={'name':'hair' if s[6] else 'body','pbrMetallicRoughness':{'baseColorTexture':{'index':0},'metallicFactor':0,'roughnessFactor':.55 if s[6] else .78}}
         if s[6]: m['alphaMode']='MASK';m['alphaCutoff']=.35;m['doubleSided']=True
-        elif ntex: m['normalTexture']={'index':1}
+        if ntex: m['normalTexture']={'index':1}; m['occlusionTexture']={'index':2}; m['pbrMetallicRoughness'].update(metallicRoughnessTexture={'index':2},metallicFactor=1,roughnessFactor=1)
         mats.append(m)
     js={'asset':{'version':'2.0','generator':'tuchta build_chars'},'scene':0,'scenes':[{'nodes':[nb+1]}],'nodes':nodes,'meshes':[{'name':'Body','primitives':prims}],'skins':[{'joints':list(range(nb)),'skeleton':0,'inverseBindMatrices':ia}],
         'materials':mats,'textures':[{'source':i} for i in range(len(imgs))],'images':imgs,'accessors':acc,'bufferViews':views,'buffers':[{'byteLength':len(buf)}]}
@@ -222,16 +222,22 @@ def skin_tex(g,mix,tone,age=0):
     return Image.fromarray((a*np.array(tone)).clip(0,255).astype('u1')).convert('RGBA')
 def cloth(rgb,seed=0):
     r=np.random.default_rng(seed); nz=r.normal(0,7,(256,256)); nz+=np.sin(np.arange(256)*1.6)[None]*4; a=np.array(rgb,float)+nz[...,None]; return Image.fromarray(a.clip(0,255).astype('u1')).convert('RGBA')
+def pbr(im,t):
+    '''normal y ORM derivados del dibujo de cada pieza (poros, costuras, trama)'''
+    k,base,con={'skin':(1.6,.50,.5),'hair':(3.,.42,.4),'shoes':(2.5,.48,.5),'eyes':(0,.08,0),'brow':(0,.6,0),'outfit':(2.5,.84,.3)}.get(t,(3.,.80,.3))
+    L=np.asarray(im.convert('L').filter(ImageFilter.GaussianBlur(.8))).astype(float)/255; lo=np.asarray(im.convert('L').filter(ImageFilter.GaussianBlur(9))).astype(float)/255; h=L-lo
+    dx=(np.roll(h,-1,1)-np.roll(h,1,1))*k; dy=(np.roll(h,-1,0)-np.roll(h,1,0))*k; n=np.stack([-dx,dy,np.ones_like(h)],2); n/=np.linalg.norm(n,axis=2,keepdims=True)
+    o=np.stack([(1+h*3).clip(.45,1),(base-h*con).clip(.05,1),np.zeros_like(h)],2); return Image.fromarray(((n*.5+.5)*255).astype('u1')),Image.fromarray((o*255).astype('u1'))
 def make(name,g='male',race=(.5,.45,.05),age=0,muscle=.5,weight=.5,skin=None,tone=(.86,.78,.70),outfit='tee4',oargs={},shoes='shoes02',hair='short02',haircol=(28,22,20),brow='eyebrow001',
          cap=None,hat=None,mask=None,vest=None,gloves=None,size=1024,nmap=False,extra={}):
     P=body(g,race,age,muscle,weight,extra); skinf,N=rig(P); parts=[] # (V,W,F(list of (v,uvarray)),alpha)
     k=UP[idx['pelvis']][1]-UP[idx['root']][1]; sc=k/(N['pelvis'][1]-N['root'][1])
     S2=size//2;S4=size//4
-    atlas=Image.new('RGBA',(size,size),(40,40,40,255)); nat=Image.new('RGB',(size,size),(128,128,255))
+    atlas=Image.new('RGBA',(size,size),(40,40,40,255)); nat=Image.new('RGB',(size,size),(128,128,255)); orm=Image.new('RGB',(size,size),(255,200,0))
     TL={'skin':(0,0,S2),'outfit':(S2,0,S2),'hair':(S2,S2,S2),'shoes':(0,S2,S4),'eyes':(S4,S2,S4//2),'brow':(S4,S2+S4//2,S4//2),'c1':(0,S2+S4,S4//2),'c2':(S4//2,S2+S4,S4//2),'c3':(0,S2+S4+S4//2,S4//2),'hat':(S4,S2+S4,S4)}
     def put(t,im,nrm=None):
         x,y,s=TL[t];atlas.paste(tile(im,s),(x,y)); 
-        if nrm is not None: nat.paste(nrm.convert('RGB').resize((s,s),Image.LANCZOS),(x,y))
+        n_,o_=pbr(im.convert('RGBA').resize((s,s),Image.LANCZOS),t); nat.paste(nrm.convert('RGB').resize((s,s),Image.LANCZOS) if nrm is not None else n_,(x,y)); orm.paste(o_,(x,y))
     def uvm(uv,t): x,y,s=TL[t]; u=uv.copy().clip(0.003,.997); return np.stack([(x+u[:,0]*s)/size,(y+(1-u[:,1])*s)/size],1)
     skin=skin or ({'young_asian_male':.45,'young_caucasian_male':.35,'young_african_male':.2} if g=='male' else {'young_asian_female':.45,'young_caucasian_female':.35,'young_african_female':.2})
     put('skin',skin_tex(g,skin,tone))
@@ -327,7 +333,7 @@ def make(name,g='male',race=(.5,.45,.05),age=0,muscle=.5,weight=.5,skin=None,ton
             pp.append(V2[vs]);nn.append(NR[vs]);uu.append(np.array(us));jj.append(top4);ww.append(tw);ii.append(np.array(tri)+o);o+=len(vs)
         if pp: surfs.append((np.concatenate(pp),np.concatenate(nn),np.concatenate(uu),np.concatenate(jj),np.concatenate(ww),np.concatenate(ii),alpha))
     N2={k:(v-N['root'])*sc for k,v in N.items()}
-    write_glb(f'{OUT}/{name}.glb',N2,surfs,atlas,nat if nmap else None)
+    write_glb(f'{OUT}/{name}.glb',N2,surfs,atlas,nat,orm)
     print(name,'tris',[len(s[5]) for s in surfs],'verts',[len(s[0]) for s in surfs],'altura %.2f'%surfs[0][0][:,1].max())
 HERO=dict(race=(.55,.4,.05),muscle=.62,weight=.42,tone=(.95,.88,.82),hair='short01',haircol=(22,18,17),brow='eyebrow006',size=2048,nmap=True)
 SHIRTC=[(200,40,45),(235,235,230),(30,90,70),(40,45,60),(230,150,40),(90,120,170),(120,40,80),(60,60,60)]
