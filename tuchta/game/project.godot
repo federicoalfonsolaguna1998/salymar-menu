@@ -1,0 +1,81 @@
+config_version=5
+
+[application]
+config/name="TUCHTA: Cartel de Chiapas"
+config/description="Mundo abierto de accion original ambientado en una ciudad ficticia inspirada en Tuxtla Gutierrez, Chiapas."
+config/version="1.0.0"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.6", "GL Compatibility")
+boot_splash/bg_color=Color(0.03, 0.03, 0.04, 1)
+boot_splash/image="res://ui/splash.png"
+boot_splash/fullsize=true
+config/icon="res://ui/icon.png"
+
+[autoload]
+Game="*res://src/game.gd"
+Sfx="*res://src/sfx.gd"
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+window/energy_saving/keep_screen_on=true
+
+[input_devices]
+pointing/emulate_touch_from_mouse=false
+pointing/emulate_mouse_from_touch=true
+
+[physics]
+3d/physics_engine="Jolt Physics"
+common/physics_ticks_per_second=60
+common/physics_interpolation=true
+common/max_physics_steps_per_frame=4
+
+[layer_names]
+3d_physics/layer_1="mundo"
+3d_physics/layer_2="vehiculos"
+3d_physics/layer_3="personajes"
+3d_physics/layer_4="jugador"
+
+[navigation]
+3d/default_cell_height=0.1
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+textures/canvas_textures/default_texture_filter=1
+lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/directional_shadow/size.mobile=2048
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=1
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=1
+lights_and_shadows/positional_shadow/atlas_size.mobile=1024
+occlusion_culling/use_occlusion_culling=true
+anti_aliasing/quality/msaa_3d=1
+textures/default_filters/anisotropic_filtering_level=2
+mesh_lod/lod_change/threshold_pixels=1.5
+limits/opengl/max_renderable_elements=65536
+limits/opengl/max_lights_per_object=6
+
+[shader_globals]
+night={
+"type": "float",
+"value": 0.0
+}
+wet={
+"type": "float",
+"value": 0.0
+}
+cloud_off={
+"type": "float",
+"value": 0.0
+}
+
+[importer_defaults]
+texture={
+"compress/mode": 2,
+"mipmaps/generate": true,
+"detect_3d/compress_to": 0
+}
