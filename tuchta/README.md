@@ -21,8 +21,15 @@ Requisitos: Android 7.0 o superior, procesador ARM de 64 bits, OpenGL ES 3.0. Fu
 | IA | Patrulla, oye disparos, persigue, flanquea, se cubre, se retira y actúa en grupo |
 | Policía | 5 estrellas, patrullas, bloqueos, helicóptero, arresto, zona de búsqueda |
 | Cámaras | Primera y tercera persona, a pie y en vehículo, con interior |
-| Historia | 12 misiones con escenas y voces; 4 trabajos repetibles; tiendas de ropa, armas, taller, clínica y casa |
+| Historia | 12 misiones cortas con voces, que empiezan solas: ve al lugar marcado, elimina a los narcos y listo; modo libre con emboscadas; 4 trabajos repetibles; tiendas de ropa, armas, taller, clínica y casa |
 | Ambiente | Ciclo día/noche, nubes, lluvia, charcos, truenos, alumbrado y faros |
+
+## Cómo van las misiones
+- Empiezas con pistola, subfusil, escopeta y chaleco. Los narcos atacan en cuanto empieza la primera misión.
+- El recuadro de arriba dice el paso actual, a dónde ir y los metros que faltan. Luz amarilla: destino. Flechas rojas: enemigos.
+- Si el lugar está lejos, aparece un auto azul cerca.
+- Antes de cada misión se recargan balas, vida y chaleco. Si pierdes, reintentas cerca de donde caíste.
+- **Pausa → Modo libre** para pasear; ahí mismo se retoma la historia.
 
 ## Controles
 Palanca izquierda: moverse o girar el volante. Deslizar a la derecha: cámara. Botones: disparar, apuntar, cubrirse, saltar, agacharse, recargar, cambiar arma, subir/bajar y cámara. En vehículo: acelerar, frenar/reversa, freno de mano y claxon. Sensibilidad, tamaño de botones, calidad, resolución y FPS se cambian en **Ajustes**.
@@ -43,7 +50,7 @@ Los generadores de `tools/` solo hacen falta para rehacer los recursos: usan bpy
 godot --headless --path game --fixed-fps 60 --audio-driver Dummy res://dev/toques.tscn
 MI=1,2,3,4 godot --headless --path game --fixed-fps 60 --audio-driver Dummy res://dev/bot.tscn -- misiones m_ 10
 ```
-`toques` maneja el juego con eventos táctiles (19 comprobaciones). `misiones` recorre la lógica de las 12 misiones; el robot se teletransporta y hace daño directo, así que **no mide la dificultad**.
+`toques` maneja el juego con eventos táctiles (23 comprobaciones). `misiones` recorre la lógica de las 12 misiones, `alcance` revisa que se pueda llegar a cada destino y `ritmo` mide cuánto tardan en atacarte. En `misiones` el robot se teletransporta y hace daño directo, así que **no mide la dificultad**.
 
 ## Limitaciones conocidas
 - **Motor:** se pidió Unity. El entorno de desarrollo no tenía acceso a sus descargas ni a una licencia, así que se usó Godot con GDScript. No hay C#, URP ni IL2CPP.

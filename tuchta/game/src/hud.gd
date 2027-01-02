@@ -98,14 +98,17 @@ func open_pause():
 	var v := _column("Pausa", "%s · Misiones %d/%d · $%d" % [CityData.zone(Game.player.global_position), Game.data.mission, Missions.TOTAL, Game.data.money])
 	v.add_child(button("Seguir jugando", play_mode))
 	v.add_child(button("Mapa", func(): open_map()))
-	if Game.missions.active != "": v.add_child(button("Abandonar misión", func(): play_mode(); Game.missions.fail("Misión abandonada")))
+	if Game.missions.active != "": v.add_child(button("Dejar misión y pasear (modo libre)", func(): play_mode(); Game.missions.abandon()))
+	elif Game.data.mission < Missions.TOTAL:
+		v.add_child(button("Jugar misión %d: %s" % [Game.data.mission + 1, Missions.TITLES[Game.data.mission]], func(): play_mode(); Game.missions.play_next()))
+		if !Game.data.get("libre", false): v.add_child(button("Modo libre (sin misiones)", func(): Game.data.libre = true; play_mode()))
 	v.add_child(button("Ajustes", func(): settings(func(): mode = "play"; open_pause())))
 	v.add_child(button("Guardar", func(): Game.player.store_state(); Game.save_game(); Game.say("Partida guardada"); play_mode()))
 	v.add_child(button("Cómo se juega", func(): help()))
 	v.add_child(button("Guardar y salir", func(): Game.player.store_state(); Game.save_game(); get_tree().quit()))
 func help():
 	clear_ui(); var v := _column("Cómo se juega", "", 720)
-	for t in ["Palanca izquierda: caminar; empuja a fondo para trotar y usa el botón de correr para el sprint. En un vehículo gira el volante.",
+	for t in ["Misiones: empiezan solas. Lee el recuadro de arriba: te dice a dónde ir (luz amarilla) o a quién eliminar (flechas rojas). Si pierdes, reintentas ahí mismo.", "Palanca izquierda: caminar; empuja a fondo para trotar y usa el botón de correr para el sprint. En un vehículo gira el volante.",
 		"Desliza en la mitad derecha para mover la cámara. El botón de cámara alterna primera y tercera persona.",
 		"CUBRIRSE: acércate a un muro, barda, auto o caja. Muévete de lado pegado a la superficie. Mantén la mira para asomarte y dispara; suéltala para volver a esconderte. Sin apuntar, el disparo es a ciegas.",
 		"Con la cámara apuntando a otra cobertura, toca CUBRIRSE para correr hacia ella. Salta para cruzar un obstáculo bajo. En el borde, sigue empujando para rodear la esquina.",
@@ -190,5 +193,5 @@ func _buy(p: int, f: Callable, again: String):
 	if p > 0: Game.money(-p); Sfx.play("caja", -4)
 	f.call(); Game.player.store_state(); mode = "play"; shop(again)
 
-func big(t: String, c := ORO, sub := ""): pad.big_t = 4.2; pad.big_s = t; pad.big_c = c; pad.big_sub = sub
+func big(t: String, c := ORO, sub := ""): pad.big_t = 3.0; pad.big_s = t; pad.big_c = c; pad.big_sub = sub
 func vehicle_name(v: Vehicle): pad.vn = {"sedan": "Norteño", "taxi": "Taxi Conejo", "hatch": "Chapulín", "suv": "Cañón XL", "pickup": "Bronca 4x4", "polpickup": "Patrulla pickup", "patrol": "Patrulla", "sport": "Jaguarundi GT", "combi": "Colectivo Ruta 7", "bus": "Autobús urbano", "truck": "Torton Selva", "vocho": "Vochito", "moto": "Zanate 250"}.get(v.kind, v.kind); pad.vn_t = 3.5

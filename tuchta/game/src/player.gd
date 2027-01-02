@@ -44,7 +44,9 @@ func load_state():
 	ammo = Game.data.ammo.duplicate(); mag = {}
 	for w in Game.data.weapons: if w != "punos": mag[w] = Game.data.weapons[w]
 	armor = Game.data.armor
-	equip("punos")
+	if mag.is_empty(): # partidas anteriores sin armas
+		give("pistola", 70); give("sub", 150); give("escopeta", 30)
+	equip("sub" if mag.has("sub") else mag.keys()[0])
 func store_state():
 	Game.data.ammo = ammo.duplicate(); var d := {"punos": 0}
 	for w in mag: d[w] = mag[w]

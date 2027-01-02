@@ -8,7 +8,7 @@ var data:={}
 var started:=false
 var fps_avg:=30.0
 var dyn:=1.0
-func defaults()->Dictionary: return {"money":350,"mission":0,"side":0,"outfit":0,"outfits":[0],"weapons":{"punos":0},"ammo":{"pistola":0,"sub":0,"escopeta":0,"rifle":0,"largo":0},"hour":9.0,"kills":0,"armor":0.0,"garage":"","stats":{"autos":0,"km":0.0},"respect":0}
+func defaults()->Dictionary: return {"money":350,"mission":0,"side":0,"outfit":0,"outfits":[0],"weapons":{"punos":0,"pistola":14,"sub":30,"escopeta":6},"ammo":{"pistola":56,"sub":120,"escopeta":24,"rifle":0,"largo":0},"hour":9.0,"kills":0,"armor":60.0,"garage":"","stats":{"autos":0,"km":0.0},"respect":0}
 func _ready():
 	process_mode=Node.PROCESS_MODE_ALWAYS
 	data=defaults(); load_all(); apply_engine()

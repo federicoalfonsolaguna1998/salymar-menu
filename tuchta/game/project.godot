@@ -3,7 +3,7 @@ config_version=5
 [application]
 config/name="TUCHTA: Cartel de Chiapas"
 config/description="Mundo abierto de accion original ambientado en una ciudad ficticia inspirada en Tuxtla Gutierrez, Chiapas."
-config/version="1.0.0"
+config/version="1.1.0"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.6", "GL Compatibility")
 boot_splash/bg_color=Color(0.03, 0.03, 0.04, 1)

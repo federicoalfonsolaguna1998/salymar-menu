@@ -51,6 +51,8 @@ func _died():
 	Engine.time_scale = .45; Game.hud.big("TE QUEBRARON", Color("ff5a4f")); Sfx.play("muerte", -3)
 	await get_tree().create_timer(1.7).timeout
 	Engine.time_scale = 1
+	if Game.missions.active.length() in [2, 3] and Game.missions.ck != null: # reintento rapido cerca de la mision
+		Game.missions.fail("Te quebraron"); fade(func(): await _respawn(Game.missions.ck, 0, "")); return
 	var c := mini(Game.data.money, 50 + int(Game.data.money * .05))
 	fade(func(): await _respawn(CityData.POI.clinica, c, "Clínica Santa Rosa"))
 func busted():

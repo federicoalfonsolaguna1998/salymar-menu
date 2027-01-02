@@ -299,7 +299,7 @@ func _in_vehicle(dt: float):
 			var e := .05 * d; var p := target.chest() + Vector3(randfn(0, e), randfn(0, e * .6), randfn(0, e))
 			Combat.shoot(self, m, (p - m).normalized(), weapon, 1.0, .25)
 	var tv := target.vehicle.linear_velocity.length() if target.vehicle else 0.0
-	if d < 24 and tv < 3.0 and vehicle.linear_velocity.length() < 5.0: leave_car()
+	if (d < 24 or vehicle.ai.get("arr", false)) and tv < 3.0 and vehicle.linear_velocity.length() < 5.0: leave_car()
 	elif vehicle.hp < 30: leave_car()
 func leave_car():
 	var v := vehicle

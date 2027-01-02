@@ -13,7 +13,7 @@ func _ready():
 	hud.mode = "play"
 	var w := World.new(); w.hour = float(a[2]) if a.size() > 2 else 10.0; add_child(w); w.wx_timer = 1e9
 	var fx := Fx.new(); Game.fx = fx; add_child(fx); add_child(CamRig.new()); add_child(Traffic.new()); add_child(Crowd.new()); add_child(Police.new())
-	var mi := Missions.new(); Game.missions = mi; add_child(mi); mi.call_t = 1e9
+	var mi := Missions.new(); Game.missions = mi; add_child(mi); Game.data.libre = true
 	P = Player.new(); add_child(P)
 	var at := Vector3(-101, .2, -14); if a.size() > 3: var f := a[3].split_floats(","); at = Vector3(f[0], f[1], f[2])
 	P.teleport(at, 0); Ctl.bot = true
@@ -110,41 +110,36 @@ func choque():
 	Ctl.held["gas"] = false; Ctl.held["brake"] = true; await tick(2); v.damage(200, null); await tick(3); await shot("fuego"); await tick(2.0); await shot("explota"); print("dead v ", v.dead, " p ", P.dead)
 ## Partida real (main) con robot que completa misiones: args: mision m<N>
 func auto_mission(i: int):
-	var M: Missions = Game.missions; M.fast = true; M.called = i; Game.data.mission = i; P.god = true; P.give("rifle", 400)
-	Game.hud.play_mode(); var st: Vector3 = M.starts()[i]; await jump(st); M.start_story(i); var t := 0.0; var last := ""; var stuck := 0.0; var s0 := n
-	while Game.data.mission == i and t < float(OS.get_environment("MAXT") if OS.has_environment("MAXT") else "260"):
+	var M: Missions = Game.missions; M.fast = true; Game.data.mission = i; P.god = true; P.give("rifle", 400); Game.data.libre = true
+	Game.hud.play_mode(); await jump([CityData.POI.casa, CityData.POI.taller, M.mid(1, 1, "n"), M.mid(5, 3, "w"), M.mid(6, -1, "s"), M.mid(0, 0, "s"), M.mid(-5, -1, "s"), CityData.POI.clinica, M.mid(3, -4, "s"), M.mid(-3, 0, "n"), M.mid(0, -5, "n"), Vector3(CityData.path_x(-640), CityData.height(CityData.path_x(-640), -640), -640)][i])
+	M.start_story(i); var t := 0.0; var last := ""; var s0 := n
+	while Game.data.mission == i and t < 120:
 		await tick(.25); t += .25
-		var ob: String = Game.hud.pad.obj
-		if OS.has_environment("DBG") and fmod(t, 3.0) == 0: print("   dbg t=%.1f scene=%s frozen=%s enter=%s veh=%s pos=%s act=%s dead=%s paused=%s" % [t, M.in_scene, P.frozen, P.enter, P.vehicle, P.global_position, M.active, P.dead, get_tree().paused])
-		if ob.split(" (")[0].split(" ·")[0] != last: last = ob.split(" (")[0].split(" ·")[0]; print("  [%.0f] %s  -> %s" % [t, ob, M.target_pos]); if n - s0 < 5 and last != "": await shot(last)
+		var ob: String = Game.hud.pad.obj; var k := ob.split(" · quedan")[0]
+		if k != last: last = k; print("  [%.0f] %s | %s" % [t, M.step, ob]); if n - s0 < 6 and last != "": await shot(last)
 		if M.active == "" and Game.data.mission == i: print("  !! fallida: ", Game.hud.pad.big_sub); break
+		if OS.has_environment("DBG") and fmod(t, 5.0) == 0: print("   dbg ", t, " sc=", M.in_scene, " fz=", P.frozen, " en=", P.enter, " veh=", P.vehicle, " hot=", M.hot.size(), " tp=", M.target_pos, " pos=", P.global_position)
 		if M.in_scene or P.frozen or !P.enter.is_empty(): continue
-		if "Sube al" in ob and P.vehicle and tp_far(M): P.exit_vehicle(); await tick(.5); continue
-		if "Baja del" in ob: P.exit_vehicle(); await tick(.6); continue
-		# sube si hay vehiculo objetivo
 		var tp = M.target_pos
-		if P.vehicle == null and P.enter.is_empty():
-			var want: Vehicle = null
-			for v in M.keep: if is_instance_valid(v) and !v.dead and !v.has_meta("locked") and (tp != null and v.global_position.distance_to(tp) < 1.5) and v.driver == null and (v.kind != "truck" or "Sube" in ob): want = v
-			if want == null and ("Consigue" in ob or "Sube a un vehículo" in ob or "Detén" in ob or "Escapa" in ob) and M.keep.size() > 0 and is_instance_valid(M.keep[0]) and M.keep[0].driver == null and !M.keep[0].has_meta("locked"): want = M.keep[0]
-			if want == null and ("Consigue" in ob or "Detén" in ob): want = Game.traffic.spawn("sedan", P.global_position + Vector3(4, .1, 0), 0)
-			if want: P.teleport(want.door_pos(true)); await tick(.1); P.begin_enter(want); await tick(1.2); continue
-		# ataca
-		var b = null; var bd := 70.0
-		for e in M.foes: if is_instance_valid(e) and !e.dead and e.global_position.distance_to(P.global_position) < bd: bd = e.global_position.distance_to(P.global_position); b = e
-		if b and !("Lleva" in ob or "Sigue" in ob): 
-			b.take_damage(34, P, b.chest(), Vector3.FORWARD); continue
-		if "Detén" in ob and is_instance_valid(M.keep[0]): M.keep[0].damage(12, P)
-		if "policía" in ob: Game.police.evade += 4; Game.police.visible_ = false; continue
-		if "Sigue" in ob and P.vehicle and tp != null:
-			var tv: Vehicle = M.keep[0]
-			if t > 8 and tv.ai.get("path", []).size() > 1: var la: Vector3 = tv.ai.path[-1]; tv.ai.path = [la]; Game.traffic.place(tv, Transform3D(Basis(Vector3.UP, -PI / 2), la + Vector3(-30, .3, 0))); tp = tv.global_position
-			P.vehicle.global_position = tp + (M.keep[0].global_basis.z * 32) + Vector3(0, .3, 0); P.vehicle.linear_velocity = Vector3.ZERO; continue
-		if tp != null:
+		if "Sube al" in ob or "Súbete" in ob:
 			if P.vehicle:
-				if "Punto" in ob: Game.traffic.place(P.vehicle, Transform3D(P.vehicle.global_basis, tp + Vector3(0, .2, 0))); P.vehicle.linear_velocity = Vector3.ZERO; await tick(.3)
-				else: await jump(tp, P.vehicle)
-			elif P.global_position.distance_to(tp) > 1.0: await jump(tp)
+				P.exit_vehicle(); await tick(.6); continue
+			for v in M.keep:
+				if tp != null and is_instance_valid(v) and !v.dead and v.global_position.distance_to(tp) < 1.5:
+					P.teleport(v.door_pos(true)); await tick(.1); P.begin_enter(v); await tick(1.3); break
+		elif "Baja del" in ob:
+			P.exit_vehicle(); await tick(.6)
+		elif "Escapa" in ob:
+			if int(t * 4) % 24 == 0: await jump(P.global_position + Vector3(0, 0, 130) * (1 if P.global_position.z < 100 else -1), P.vehicle)
+			Game.police.evade += 4; Game.police.visible_ = false
+		elif "Dispárale al" in ob:
+			for v in M.keep:
+				if is_instance_valid(v) and v.kind == "truck": v.damage(25, P)
+		elif !M.hot.is_empty():
+			for e in M.hot:
+				if is_instance_valid(e) and !e.dead and e.global_position.distance_to(P.global_position) < 90:
+					e.take_damage(34, P, e.chest(), Vector3.FORWARD); break
+		elif tp != null: await jump(tp, P.vehicle)
 	print("MISION ", i + 1, " ", "OK" if Game.data.mission == i + 1 else "NO COMPLETADA", " t=", t, " dinero ", Game.data.money)
 func tp_far(M) -> bool: return M.target_pos != null and P.vehicle.global_position.distance_to(M.target_pos) > 1.5
 func jump(p: Vector3, v: Vehicle = null):
@@ -156,7 +151,7 @@ func jump(p: Vector3, v: Vehicle = null):
 func misiones():
 	for s in OS.get_environment("MI").split(","): await auto_mission(int(s) - 1); 
 func trabajos():
-	var M: Missions = Game.missions; M.fast = true; M.called = 99; P.god = true; P.give("rifle", 400)
+	var M: Missions = Game.missions; M.fast = true; P.god = true; P.give("rifle", 400)
 	for k in OS.get_environment("JO").split(","):
 		var s0: int = Game.data.side; var m0: int = Game.data.money; await jump(M.jobs()[k]); M.start_job(k); var t := 0.0
 		while Game.data.side == s0 and t < 90:
@@ -211,3 +206,33 @@ func perfil():
 	for r in get_tree().root.find_children("*", "AnimationTree", true, false): r.active = false; n += 1
 	await med("sin animtree %d" % n)
 	P.set_physics_process(false); await med("sin jugador"); Sfx.set_process(false); Game.missions.set_physics_process(false); Game.police.set_physics_process(false); await med("sin resto")
+
+## ataque real: el jugador no dispara ni es invencible
+func ritmo():
+	var i := int(OS.get_environment("MI")) - 1; var M: Missions = Game.missions; M.fast = true; Game.data.libre = true; Game.data.mission = i; Game.hud.play_mode()
+	var at: Vector3 = [CityData.POI.casa, M.mid(1, 1, "n"), M.mid(5, 3, "w"), M.mid(6, -1, "s"), M.mid(0, 0, "s")][i] if i < 5 else CityData.POI.casa
+	await jump(at); P.god = false; var hp0: float; var t := 0.0; var first := -1.0
+	if i == 5: M._ambush()
+	else: M.start_story(i)
+	hp0 = P.hp + P.armor
+	while t < 60 and !P.dead:
+		await tick(.25); t += .25
+		if first < 0 and P.hp + P.armor < hp0: first = t
+		if fmod(t, 5.0) == 0:
+			var o := ""; for f in M.foes: if is_instance_valid(f): o += " %d%s%s" % [int(f.global_position.distance_to(P.global_position)), "v" if f.vehicle else "", "x" if f.dead else ""]
+			print("  t=%d vida %d+%d  narcos a (m):%s" % [t, P.hp, P.armor, o])
+	print("RITMO ", i + 1, " primer impacto ", first, " s, ", "cae" if P.dead else "sigue vivo", " a los ", t, " s sin defenderse")
+func traza():
+	var M: Missions = Game.missions; Game.data.libre = true; Game.hud.play_mode(); await jump(CityData.POI.casa); P.god = true
+	for rep in 2:
+		var hs := M._hunters(1, ["pistola"], .3); var v: Vehicle = hs[0]
+		for k in 16: await tick(1); if is_instance_valid(v): print("%d d=%d pos=%s yaw=%.1f v=%.1f st=%.2f th=%.1f br=%.1f dir=%s rev=%.1f av=%.2f path=%s" % [k, v.global_position.distance_to(P.global_position), v.global_position.snapped(Vector3.ONE), v.global_rotation.y, v.spd, v.steer, v.throttle, v.brake, v.ai.get("direct"), v.ai.get("rev", 0), v.ai.get("av", 0), v.ai.get("path", []).map(func(x): return Vector2i(x.x, x.z))])
+func alcance():
+	P.god = true; Game.data.libre = true; var M: Missions = Game.missions; M.amb_t = 1e9; var S := {}
+	for k in M.shops(): S["tienda " + k] = [M.shops()[k], 2.5]
+	for k in M.jobs(): S["trabajo " + k] = [M.jobs()[k], 2.5]
+	for d in [["mercado", M.mid(1, 1, "n"), 50], ["bodega", M.mid(5, 3, "c"), 50], ["americas", M.mid(6, -1, "s", 12.0), 4], ["catedral", M.mid(0, 0, "s", -2.4), 30], ["marimba", M.mid(-5, -1, "s", 9.0), 10], ["kristal", M.mid(-7, 0, "n"), 10], ["clinica", CityData.POI.clinica + Vector3(0, 0, 4), 9], ["obra", M.mid(3, -4, "c"), 50], ["torton", Traffic.lane_a(Vector2i(-3, 0), Vector2i(1, 0), 0) + Vector3(26, .05, 0), 50], ["palacio", M.mid(-1, -1, "s"), 6]]: S["mision " + d[0]] = [d[1], float(d[2])]
+	for k in S:
+		var p: Vector3 = S[k][0]; await jump(Game.traffic.curb(p)); await tick(.3); var map := get_world_3d().navigation_map
+		var c: Vector3 = Game.traffic.curb(p); var path := NavigationServer3D.map_get_path(map, c, p, true); var e: float = M.flat(path[-1], p) if path.size() > 0 else 999.0
+		print("ALC ", "ok  " if e < S[k][1] else "MAL ", k, " ", p, " falta ", snappedf(e, .1), " m, desde la calle ", snappedf(M.flat(c, p), 1))

@@ -138,16 +138,23 @@ func _subs():
 func _messages():
 	var y := 150.0
 	if obj != "" and Game.cam.cine.is_empty():
-		txt(Vector2(size.x / 2, 82), obj, 21, Color("ffe08a"), HORIZONTAL_ALIGNMENT_CENTER, -1, null, 7)
-		if timer >= 0: txt(Vector2(size.x / 2, 118), "%d:%02d" % [int(timer) / 60, int(timer) % 60], 32, Color("ff8a70") if timer < 15 else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, -1, h.f_big)
+		var M = Game.missions; var ds := ""
+		if M.target_pos != null: ds = "   %d m" % int(M.flat(M.target_pos, Game.player.global_position))
+		var tw: float = h.f_txt.get_string_size(obj + ds, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x; var rw := maxf(tw + 44, 250)
+		draw_style_box(h._box(Color(.04, .045, .06, .74), 8), Rect2(size.x / 2 - rw / 2, 56, rw, 62 if M.step != "" else 42))
+		if M.step != "": txt(Vector2(size.x / 2, 76), M.step, 14, Color(1, 1, 1, .8), HORIZONTAL_ALIGNMENT_CENTER, -1, null, 3)
+		var ox := size.x / 2 - tw / 2; var oy := 106.0 if M.step != "" else 86.0
+		txt(Vector2(ox, oy), obj, 25, Color("ffe08a") if M.hot.is_empty() else Color("ff9a86"), HORIZONTAL_ALIGNMENT_LEFT, -1, null, 4)
+		if ds != "": txt(Vector2(ox + tw, oy), ds.strip_edges(), 25, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, -1, null, 4)
+		if timer >= 0: txt(Vector2(size.x / 2, 152), "%d:%02d" % [int(timer) / 60, int(timer) % 60], 32, Color("ff8a70") if timer < 15 else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, -1, h.f_big)
 		if bar >= 0: 
-			var bw := 260.0; var o := Vector2(size.x / 2 - bw / 2, 98 if timer < 0 else 128); draw_rect(Rect2(o, Vector2(bw, 9)), Color(0, 0, 0, .6)); draw_rect(Rect2(o + Vector2(1, 1), Vector2((bw - 2) * clampf(bar, 0, 1), 7)), Color("e8533f")); txt(o + Vector2(bw / 2, 26), bar_name, 15, Color(1, 1, 1, .85), HORIZONTAL_ALIGNMENT_CENTER)
+			var bw := 260.0; var o := Vector2(size.x / 2 - bw / 2, 126 if timer < 0 else 162); draw_rect(Rect2(o, Vector2(bw, 9)), Color(0, 0, 0, .6)); draw_rect(Rect2(o + Vector2(1, 1), Vector2((bw - 2) * clampf(bar, 0, 1), 7)), Color("e8533f")); txt(o + Vector2(bw / 2, 26), bar_name, 15, Color(1, 1, 1, .85), HORIZONTAL_ALIGNMENT_CENTER)
 	for t in toasts: txt(Vector2(26 + mg.size.x + 18, 44 + y - 150), t[0], 19, Color(t[1], clampf(t[2], 0, 1))); y += 27
 	if tip_t > 0 and big_t <= 0 and Game.cam.cine.is_empty():
-		var w := minf(560, size.x * .5); var r := Rect2(size.x / 2 - w / 2, size.y * .30, w, 62); draw_style_box(h._box(Color(.04, .045, .06, .82), 8, 4, Hud.ORO), r); draw_multiline_string(h.f_txt, r.position + Vector2(18, 26), tip, HORIZONTAL_ALIGNMENT_LEFT, w - 32, 17, 2, Color.WHITE)
+		var w := minf(560, size.x * .5); var r := Rect2(size.x / 2 - w / 2, size.y * .27, w, 62); draw_style_box(h._box(Color(.04, .045, .06, .82), 8, 4, Hud.ORO), r); draw_multiline_string(h.f_txt, r.position + Vector2(18, 26), tip, HORIZONTAL_ALIGNMENT_LEFT, w - 32, 17, 2, Color.WHITE)
 	if big_t > 0:
-		var a := clampf(big_t, 0, 1) * clampf((4.2 - big_t) * 4, 0, 1); txt(Vector2(size.x / 2, size.y * .46), big_s, 84, Color(big_c, a), HORIZONTAL_ALIGNMENT_CENTER, -1, h.f_big, 10)
-		if big_sub != "": txt(Vector2(size.x / 2, size.y * .46 + 40), big_sub, 26, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER)
+		var a := clampf(big_t, 0, 1) * clampf((3.0 - big_t) * 4, 0, 1); txt(Vector2(size.x / 2, size.y * .40), big_s, 62, Color(big_c, a), HORIZONTAL_ALIGNMENT_CENTER, -1, h.f_big, 10)
+		if big_sub != "": txt(Vector2(size.x / 2, size.y * .40 + 34), big_sub, 26, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER)
 func _star(c: Vector2, r: float, col: Color):
 	var p := PackedVector2Array(); for k in 10: p.append(c + Vector2(0, -r if k % 2 == 0 else -r * .42).rotated(k * PI / 5))
 	draw_colored_polygon(p, col)
@@ -210,7 +217,12 @@ func _dot(T: Transform2D, p: Vector3, c: Color, r: float, edge: bool, s := ""):
 	draw_circle(q, r + 1.5, Color(0, 0, 0, .7)); draw_circle(q, r, c)
 	if s != "": draw_string(h.f_big, q + Vector2(-8, 5), s, HORIZONTAL_ALIGNMENT_CENTER, 16, 13, Color.BLACK)
 func _markers():
-	# flecha 3D del objetivo
+	for f in Game.missions.hot: # enemigos de la mision
+		if !is_instance_valid(f) or f.dead: continue
+		var q: Vector3 = f.global_position + Vector3(0, 2.25, 0)
+		if Game.cam.is_position_behind(q): continue
+		var e: Vector2 = Game.cam.unproject_position(q)
+		draw_colored_polygon(PackedVector2Array([e + Vector2(-8, -11), e + Vector2(8, -11), e + Vector2(0, 2)]), Color("ff4a3d"))
 	var t = Game.missions.target_pos
 	if t == null: return
 	var p: Vector3 = t + Vector3(0, 2.6, 0); var d := p.distance_to(Game.player.global_position)

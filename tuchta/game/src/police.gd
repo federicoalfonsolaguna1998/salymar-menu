@@ -23,6 +23,7 @@ func set_stars(n: int):
 	heat = maxf(heat, [0.0, 1.0, 3.0, 7.0, 13.0, 22.0][n])
 	if n > 0 and Game.player: last_known = Game.player.global_position; seen_t = 0; visible_ = true
 func report(kind: String, pos: Vector3):
+	if Game.missions and Game.missions.active.length() in [2, 3]: return # en misiones la policia solo entra cuando toca
 	if !enabled: return
 	var H: float = {"robo": .7, "agresion": .6, "atropello": 1.0, "homicidio": 1.4, "policia": 2.6, "disparo": .25}.get(kind, .5)
 	# hace falta un testigo

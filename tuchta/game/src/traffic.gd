@@ -537,9 +537,18 @@ func _lane_pt(v: Vehicle, p: Vector3) -> Vector3:
 	else: dd = Vector3(0, 0, signf(dd.z))
 	var along := (p - v.global_position).dot(dd)
 	return p - dd * maxf(0, along - 16) + Vector3(-dd.z, 0, dd.x) * 2.0
+## punto de la calle mas cercano a un lugar
+func curb(t: Vector3) -> Vector3:
+	if t.z < -430: return t
+	var n := near_node(t); var c := npos(n)
+	return Vector3(c.x, 0, t.z) if absf(t.x - c.x) < absf(t.z - c.z) else Vector3(t.x, 0, c.z)
 func follow(v: Vehicle, tgt: Vector3, speed: float, dt: float, stopd := 0.0):
 	var A := v.ai; var d := v.global_position.distance_to(tgt)
-	if stopd > 0 and d < stopd: v.throttle = 0; v.brake = 1; v.steer = 0; return
+	if stopd > 0 and A.get("target") is Actor and !A.target.vehicle:
+		tgt = curb(tgt); A.arr = minf(v.global_position.distance_to(tgt), d) < 11
+		if A.arr: v.throttle = 0; v.brake = 1; v.steer = 0; return
+	elif stopd > 0 and d < stopd: v.throttle = 0; v.brake = 1; v.steer = 0; return
+	else: A.arr = false
 	A.rt = A.get("rt", 0.0) - dt
 	if A.rt < 0:
 		A.rt = .7
@@ -547,6 +556,7 @@ func follow(v: Vehicle, tgt: Vector3, speed: float, dt: float, stopd := 0.0):
 		if !A.direct:
 			var p := route(v.global_position + v.forward() * 8, tgt)
 			while p.size() > 1 and (p[0].distance_to(v.global_position) < 15 or (p[1] - p[0]).dot(p[0] - v.global_position) < 0): p.pop_front()
+			if p.size() == 1 and p[0].distance_to(v.global_position) < 20: p.clear()
 			A.path = p
 	if A.get("direct", false) or A.get("path", []).is_empty(): drive_to(v, tgt, speed if stopd <= 0 else minf(speed, 5 + d * .7), dt)
 	else: drive_to(v, _lane_pt(v, A.path[0]), speed, dt)
