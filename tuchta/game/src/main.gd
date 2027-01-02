@@ -30,10 +30,10 @@ func start():
 	Game.hud.loading(true)
 	var p := Player.new(); game.add_child(p); p.frozen = true
 	var at: Vector3 = Game.data.get("pos", CityData.POI.casa + Vector3(0, 0, 0))
-	p.teleport(at, Game.data.get("yaw", PI))
+	p.teleport(at, Game.data.get("yaw", -PI / 2))
 	p.died.connect(_died)
 	await settle(at)
-	Game.cam.end_cine(); Game.cam.yaw = Game.data.get("yaw", PI)
+	Game.cam.end_cine(); Game.cam.yaw = Game.data.get("yaw", -PI / 2)
 	p.frozen = false; Game.started = true
 	Game.hud.loading(false); Game.hud.play_mode()
 	Game.missions.begin()

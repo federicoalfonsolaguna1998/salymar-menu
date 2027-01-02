@@ -29,6 +29,7 @@ func tick(s: float):
 	var k := int(s * 60); var i := 0
 	while i < k: await get_tree().physics_frame; i += 1
 func shot(name_ := ""):
+	if DisplayServer.get_name() == "headless": return
 	RenderingServer.render_loop_enabled = true
 	Game.world.sky_t = 0; Game.world._lt = 0
 	for i in 2: await get_tree().process_frame
@@ -184,3 +185,29 @@ func vistas():
 		W.focus = q[0]; await jump(Vector3(q[0].x, .3, q[0].z) if q[0].z > -440 else Vector3(118, 35, -700)); Game.cam.play_shot(q[0], q[0], q[1], q[1], 99, 62); await tick(1.2); await shot("v")
 func noche():
 	await jump(Vector3(-60, .2, 5.5)); var v: Vehicle = Game.traffic.spawn("sport", Vector3(-56, .3, 5.5), -PI / 2); P.begin_enter(v); await tick(3.5); await shot("faros"); Game.cam.toggle(); await tick(1); await shot("interior")
+func rendimiento():
+	Game.hud.play_mode(); await tick(4); var a: Array = []; var b: Array = []; var c: Array = []; Ctl.move = Vector2(0, -1)
+	for k in 360:
+		await get_tree().physics_frame
+		a.append(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000); b.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000); c.append(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+	for x in [a, b, c]: x.sort()
+	print("REND q=", Game.cfg.get("quality"), " fisica ms med/p95 ", a[180], "/", a[342], " proceso med ", b[180], "/", b[342], " draws ", c[180], " prims ", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), " autos ", Game.traffic.cars.size(), " peatones ", Game.crowd.peds.size(), " memtex MB ", Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1e6, " vram ", Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1e6)
+func med(t: String):
+	var a: Array = []
+	for k in 300: var t0 := Time.get_ticks_usec(); await get_tree().process_frame; a.append((Time.get_ticks_usec() - t0) / 1000.0)
+	a.sort(); print("PERF %-28s cuadro ms mediana %.2f p95 %.2f max %.1f" % [t, a[150], a[285], a[299]])
+func perfil():
+	Game.hud.play_mode(); await tick(5); await med("todo")
+	Game.hud.pad.set_process(false); Game.hud.pad.visible = false; await med("sin hud")
+	Game.world.set_process(false); await med("sin world")
+	Game.traffic.set_physics_process(false); await med("sin traffic (ia)")
+	for v in Game.traffic.cars + Game.traffic.loose: v.set_physics_process(false); v.set_process(false)
+	await med("sin vehiculos")
+	for v in Game.traffic.cars: if v.driver and v.driver is Node: pass
+	Game.crowd.set_physics_process(false)
+	for p in Game.crowd.peds: p.set_physics_process(false)
+	await med("sin peatones fis")
+	var n := 0
+	for r in get_tree().root.find_children("*", "AnimationTree", true, false): r.active = false; n += 1
+	await med("sin animtree %d" % n)
+	P.set_physics_process(false); await med("sin jugador"); Sfx.set_process(false); Game.missions.set_physics_process(false); Game.police.set_physics_process(false); await med("sin resto")
